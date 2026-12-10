@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.0
+// @version      1.0.1
 // @description  Copy link on x.com copies an embed-fixed link (fixupx, fxtwitter, vxtwitter, …) so posts embed properly in Discord and Telegram. Share menu, optional copy button, Ctrl+C on a focused post. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -41,6 +41,8 @@
   ];
   const DEFAULTS = { domain: 'fixupx.com', custom: '', shareMenu: true, button: false, ctrlC: true, toast: true, photo: true };
   const settings = { ...DEFAULTS, ...GM_getValue('settings', {}) };
+  // a preset taken out of DOMAINS (service shut down) falls back to the default, also for users who picked it
+  if (!DOMAINS.some(([value]) => value === settings.domain)) settings.domain = DEFAULTS.domain;
   /** [section, [[key, label, control, hint?]]]; control: 'switch' | 'text' | [[value, text]] */
   const FIELDS = [
     ['link', [
@@ -62,7 +64,7 @@
     return /^[a-z\d-]+(\.[a-z\d-]+)+$/.test(host) ? host : '';
   }
 
-  const domain = () => (settings.domain === 'custom' ? cleanDomain(settings.custom) : cleanDomain(settings.domain)) || DEFAULTS.domain;
+  const domain = () => (settings.domain === 'custom' ? cleanDomain(settings.custom) : settings.domain) || DEFAULTS.domain;
 
   function h(tag, props, ...children) {
     const el = Object.assign(document.createElement(tag), props);

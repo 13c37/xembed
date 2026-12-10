@@ -51,6 +51,10 @@ which domain: fixupx.com and fxtwitter.com are the same service (fxembed), with 
 
 ## changelog
 
+### 1.0.1
+
+- more robust: if an embed service ever shuts down and its domain is taken out of the list, links switch to fixupx.com instead of the dead domain.
+
 ### 1.0.0
 
 - first version: copy embed link in the share menu, ctrl + c on a focused post, optional copy button, photo viewer links, domain setting, toast; old and new x layout
