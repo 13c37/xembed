@@ -1,0 +1,56 @@
+# contributing
+
+userscript that makes x's copy link copy an embed link (fixupx, fxtwitter, vxtwitter, …); usage, settings and changelog in [README.md](README.md), how it works in [docs/how-it-works.md](docs/how-it-works.md).
+
+## git and prs
+
+- work on a branch, open a pr, squash-merge it (title = pr title), then delete the branch.
+- ci (`.github/workflows/tests.yml`) runs `node --check` and the playwright suite on every pr, plus actionlint on the workflows. merge only when it is green.
+- pin actions to a commit sha with the version as a comment (`uses: actions/checkout@<sha> # v7.0.1`).
+- lasting decisions go into this file or `docs/` in the same pr that makes them.
+
+## writing style: lowercase only
+
+everything written in this repo is lowercase: commit messages, pr titles and bodies, issue and review comments, readmes and other docs, headings.
+- this includes names and acronyms: x, twitter, github, discord, ci, pr.
+- keep the original case only where changing it would break something: code, identifiers, file names and paths, commands, env vars, urls, ui strings the script shows (`Copy embed link`), and anything inside `backticks` or code blocks.
+- commits: conventional commits, lowercase subject, e.g. `fix(menu): find copy link in the new share menu`.
+
+## repo-specific rules
+
+### tests
+
+- run `python tests/suite.py` (all pass) before every push (setup in [tests/README.md](tests/README.md)).
+- a bug fix comes with a check that fails without it; new behaviour comes with checks. the fixtures copy how x builds its pages: when x changes its markup, change the fixture first.
+- the suite cannot see the real x: check user-facing changes in the real browser on both layouts before merging (see testing setup).
+
+### releases
+
+- every user-facing change bumps `@version` in the userscript header and adds a `### <version>` entry under `## changelog` in [README.md](README.md), in the same commit. userscript managers update from the raw github url (`@updateURL`), so a merge to `main` is a release.
+- the changelog lists user-facing changes only, in plain words; no refactors, tests or ci.
+- `.github/workflows/release.yml` turns a new `@version` on `main` into tag `v<version>` and a github release with that changelog entry as notes and the script attached. never tag or release by hand; a push without a version bump releases nothing.
+
+### greasy fork
+
+not published there yet. publishing is a decision of its own; once done, add the script id here, the badges and link to the readme, the greasy fork line to `release.yml`, and set up the push webhook like the sibling repos.
+
+### embed domains
+
+- default is fixupx.com (fxembed, the most active project, x.com-style name). presets are only domains of maintained services; aliases that just redirect (fixvx.com) or joke domains stay out, a custom domain covers them.
+- link shape: `https://<domain>/<user>/status/<id>`, plus `/photo/<n>` from the photo viewer. both fxembed and vxtwitter accept it. x's tracking query is dropped.
+
+### x's two layouts
+
+x serves the old react native client (`#react-root`, `data-testid`) or the new one (x-web: `<html data-app-version>`, no `data-testid`). both must keep working. notes and selectors: twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md); how xembed finds the share menu and the post: [docs/how-it-works.md](docs/how-it-works.md).
+
+### testing setup
+
+maintainer: violentmonkey on helium (chromium, windows), 1440p at 125 % and 1080p, dark and light themes.
+
+### related
+
+- [xsave](https://github.com/13c37/xsave) (media downloads) and [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (original-size images) are the sibling userscripts. users often run them together, so none may break another. xembed puts its optional button right after share, so xsave's button stays last in the bar.
+- the three talk through one document event, `13c37:settings-open`: opening one settings panel closes the others. the name is a contract: change it in all scripts in the same release, never in one.
+- x markup changes usually hit all three. after fixing a selector or layout check here, check whether the siblings need the same fix.
+- the repos follow one shape: readme sections (install, usage, troubleshooting, changelog, credits, license), contributing sections, `tests.yml` and `release.yml`, and the github settings (description style, topics, the "protect main" ruleset). change shared conventions in all repos together.
+- twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md) is the shared reference on x's layouts; add findings from xembed work there, not here.
