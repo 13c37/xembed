@@ -38,6 +38,8 @@ published as [script 610190](https://greasyfork.org/en/scripts/610190-xembed). i
 
 - default is fixupx.com (fxembed, the most active project, x.com-style name). presets are only domains of maintained services; aliases that just redirect (fixvx.com) or joke domains stay out, a custom domain covers them.
 - link shape: `https://<domain>/<user>/status/<id>`, plus `/photo/<n>` from the photo viewer. both fxembed and vxtwitter accept it. x's tracking query is dropped.
+- a daily read-only cloud check (shared with xsave and twOpenOriginalImage, outside the repo) fetches `https://<domain>/jack/status/20` as discordbot from each preset and expects http 200 with the post text in `og:description`. it reports only when something is off.
+- when a service dies or stops embedding: take its domain out of `DOMAINS` (or change `DEFAULTS.domain` if it was the default), bump `@version`, and add a changelog line. users who had picked it fall back to the default on their own (test `D4`). a new preset needs the same probe to pass first.
 
 ### x's two layouts
 

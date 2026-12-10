@@ -192,7 +192,8 @@ async def viewer(p):
 async def domains(p):
     cases = ((cfg(domain='vxtwitter.com'), 'vxtwitter.com', 'D1 preset domain'),
              (cfg(domain='custom', custom='g.fixupx.com'), 'g.fixupx.com', 'D2 custom domain'),
-             (cfg(domain='custom', custom='not a host'), 'fixupx.com', 'D3 an invalid custom domain falls back to fixupx.com'))
+             (cfg(domain='custom', custom='not a host'), 'fixupx.com', 'D3 an invalid custom domain falls back to fixupx.com'),
+             (cfg(domain='retired.example'), 'fixupx.com', 'D4 a saved preset that was taken out of the list falls back to fixupx.com'))
     for query, domain, tag in cases:
         b, pg, st = await setup(p, 'old', query=query)
         await pg.focus('#t1001'); await pg.keyboard.press('Control+c'); await pg.wait_for_timeout(100)
