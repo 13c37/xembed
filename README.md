@@ -1,5 +1,7 @@
 # xembed
 
+[![greasy fork version](https://img.shields.io/greasyfork/v/610190?label=greasy%20fork)](https://greasyfork.org/en/scripts/610190-xembed)
+[![greasy fork installs](https://img.shields.io/greasyfork/dt/610190?label=installs)](https://greasyfork.org/en/scripts/610190-xembed)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 copy x (twitter) links as embed links that actually show the post in discord, telegram and co: **copy link** in x's share menu copies `https://fixupx.com/user/status/123` instead of `https://x.com/user/status/123?s=46&t=…`. works on the new x layout (x-web) and the old one.
@@ -17,7 +19,7 @@ copy x (twitter) links as embed links that actually show the post in discord, te
 
 1. install a userscript manager: [violentmonkey](https://violentmonkey.github.io/), [tampermonkey](https://www.tampermonkey.net/) or [scriptcat](https://docs.scriptcat.org/en/).
 2. chrome / edge only: open `chrome://extensions` (or `edge://extensions`), open your manager's **details** and enable **allow user scripts** (on older versions: turn on **developer mode** instead). without this, manifest v3 browsers don't run userscripts.
-3. install the script from the [latest github release](https://github.com/13c37/xembed/releases/latest/download/xembed.user.js), published automatically for every version ([all releases](https://github.com/13c37/xembed/releases)), then reload x.com.
+3. install the script from **[greasy fork](https://greasyfork.org/en/scripts/610190-xembed)** or from the [latest github release](https://github.com/13c37/xembed/releases/latest/download/xembed.user.js), published automatically for every version ([all releases](https://github.com/13c37/xembed/releases)), then reload x.com.
 
 updates arrive automatically through your userscript manager.
 
