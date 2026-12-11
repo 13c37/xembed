@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.1
+// @version      1.0.2
 // @description  Copy link on x.com copies an embed-fixed link (fixupx, fxtwitter, vxtwitter, …) so posts embed properly in Discord and Telegram. Share menu, optional copy button, Ctrl+C on a focused post. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -104,6 +104,7 @@
     };
     const close = () => {
       overlay.remove();
+      theme.disconnect();
       document.removeEventListener('keydown', onKey, true);
       document.removeEventListener(PANEL_EVENT, onOtherPanel);
     };
@@ -132,6 +133,10 @@
           button('save', 'xembed-primary', save),
           button('close', 'xembed-secondary', close))));
     inputs.domain.addEventListener('change', syncCustom);
+    // follow x's theme while the panel is open: new x sets <html data-theme>, old x the body background
+    const theme = new MutationObserver(() => overlay.firstChild.classList.toggle('xembed-dark', isDark()));
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    theme.observe(document.body, { attributes: true, attributeFilter: ['style'] });
     fill(settings);
     document.addEventListener('keydown', onKey, true);
     document.addEventListener(PANEL_EVENT, onOtherPanel);
