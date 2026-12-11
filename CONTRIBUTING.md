@@ -52,6 +52,7 @@ maintainer: violentmonkey on helium (chromium, windows), 1440p at 125 % and 1080
 ### related
 
 - [xsave](https://github.com/13c37/xsave) (media downloads) and [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (original-size images) are the sibling userscripts. users often run them together, so none may break another. xembed puts its optional button right after share, so xsave's button stays last in the bar.
+- [xtweaks](https://github.com/13c37/xtweaks) bundles this script as its `embed` module. a fix here is ported there in the same round, with its own version bump; how: xtweaks' [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#fixes-between-xtweaks-and-the-single-scripts).
 - the three talk through one document event, `13c37:settings-open`: opening one settings panel closes the others. the name is a contract: change it in all scripts in the same release, never in one.
 - x markup changes usually hit all three. after fixing a selector or layout check here, check whether the siblings need the same fix.
 - the repos follow one shape: readme sections (install, usage, troubleshooting, changelog, credits, license), contributing sections, `tests.yml` and `release.yml`, and the github settings (description style, greasy fork as homepage, topics, the "protect main" ruleset, the greasy fork push webhook). change shared conventions in all repos together.
