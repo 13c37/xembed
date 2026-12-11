@@ -41,6 +41,10 @@ published as [script 610190](https://greasyfork.org/en/scripts/610190-xembed). i
 - a daily read-only cloud check (shared with xsave and twOpenOriginalImage, outside the repo) fetches `https://<domain>/jack/status/20` as discordbot from each preset and expects http 200 with the post text in `og:description`. it reports only when something is off.
 - when a service dies or stops embedding: take its domain out of `DOMAINS` (or change `DEFAULTS.domain` if it was the default), bump `@version`, and add a changelog line. users who had picked it fall back to the default on their own (test `D4`). a new preset needs the same probe to pass first.
 
+### demo
+
+`docs/demo.webp` is recorded by [`demo/record.py`](https://github.com/13c37/xtweaks/blob/main/demo/record.py) in xtweaks: the real script on a made-up post, with the same stage, size and pace as the demos of the other three repos. when the visible ui changes, re-record it there (`python demo/record.py xembed`) instead of swapping in a screen recording, so the four demos stay one set.
+
 ### x's two layouts
 
 x serves the old react native client (`#react-root`, `data-testid`) or the new one (x-web: `<html data-app-version>`, no `data-testid`). both must keep working. notes and selectors: twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md); how xembed finds the share menu and the post: [docs/how-it-works.md](docs/how-it-works.md).
