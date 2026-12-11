@@ -6,7 +6,9 @@
 
 copy x (twitter) links as embed links that actually show the post in discord, telegram and co: **copy link** in x's share menu copies `https://fixupx.com/user/status/123` instead of `https://x.com/user/status/123?s=46&t=…`. works on the new x layout (x-web) and the old one.
 
-![demo: copy embed link in the share menu, paste it in a chat, the post shows up as an embed](docs/demo.webp)
+![demo: share menu, copy embed link, the fixupx.com link is copied](docs/demo.webp)
+
+<sub>demo artwork: [@hex_termina](https://x.com/hex_termina), [@shockyoupan](https://x.com/shockyoupan).</sub>
 
 - **share menu**: x's **copy link** becomes **copy embed link**, same place, same click
 - **any domain**: fixupx.com (default), fxtwitter.com, vxtwitter.com, or your own (e.g. `g.fixupx.com` for a gallery embed, `d.fixupx.com` for the bare media)
