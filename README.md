@@ -53,6 +53,10 @@ which domain: fixupx.com and fxtwitter.com are the same service (fxembed), with 
 
 ## changelog
 
+### 1.0.2
+
+- settings: the panel follows x's theme while it is open (dark ↔ light), on both layouts.
+
 ### 1.0.1
 
 - more robust: if an embed service ever shuts down and its domain is taken out of the list, links switch to fixupx.com instead of the dead domain.

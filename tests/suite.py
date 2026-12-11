@@ -254,6 +254,12 @@ async def settings(p):
     await goto(pg, 'https://x.com/home?light=1')
     got = await open_panel()
     check("S12 settings: light like x's light theme", got and got['dark'] is False, got)
+    await ev(pg, "() => { document.documentElement.dataset.theme = 'dark' }"); await pg.wait_for_timeout(100)
+    got = await ev(pg, panel)
+    check("S12b settings: follows x to dark while open (new layout: data-theme)", got is not None and got['dark'] is True, got)
+    await ev(pg, "() => { delete document.documentElement.dataset.theme; document.body.style.backgroundColor = 'rgb(255, 255, 255)' }"); await pg.wait_for_timeout(100)
+    got = await ev(pg, panel)
+    check("S12c settings: follows x to light while open (old layout: body background)", got is not None and got['dark'] is False, got)
     check('S13 settings: no page errors', not st['errs'], st['errs'][:2])
     await b.close()
 
