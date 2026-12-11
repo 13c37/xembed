@@ -23,6 +23,8 @@ copy x (twitter) links as embed links that actually show the post in discord, te
 
 updates arrive automatically through your userscript manager.
 
+want the download button and the photo viewer too? [xtweaks](https://github.com/13c37/xtweaks) has xembed, xsave and twOpenOriginalImage in one script, with a switch each. if both are installed, xtweaks leaves embed links to xembed, so nothing runs twice.
+
 ## usage
 
 share → **copy embed link** on any post, then paste it into discord. how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
