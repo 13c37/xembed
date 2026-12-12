@@ -222,6 +222,10 @@ async def settings(p):
         return { centred: Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && Math.abs(r.top + r.height / 2 - innerHeight / 2) < 2,
                  header: h.height > 30 && h.top >= r.top, custom: document.querySelector('.xembed-overlay input[type=text]').disabled }; }""")
     check("S14 settings: centred with its header, page styles for [role=dialog] don't leak in; custom domain off until picked", got == {'centred': True, 'header': True, 'custom': True}, got)
+    got = await ev(pg, "() => { const o = document.querySelector('.xembed-overlay'); const a = o.querySelector('header .xembed-by a'); const r = o.querySelector('.xembed-reset');"
+                       " return [a.closest('.xembed-by').textContent, a.href, getComputedStyle(r).color, !!o.querySelector('footer a')]; }")
+    check('S16 settings: header says by 13c37 linking the repo, reset is red, no github link in the footer',
+          got == ['by 13c37', 'https://github.com/13c37/xembed', 'rgb(244, 33, 46)', False], got)
     check('S4 settings: announces itself on the shared 13c37:settings-open event', await ev(pg, 'window.__opened') == 1)
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(50)
     check('S5 settings: esc closes', await ev(pg, panel) is None)

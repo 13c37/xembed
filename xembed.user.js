@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.2
+// @version      1.0.3
 // @description  Copy link on x.com copies an embed-fixed link (fixupx, fxtwitter, vxtwitter, …) so posts embed properly in Discord and Telegram. Share menu, optional copy button, Ctrl+C on a focused post. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -125,11 +125,11 @@
         h('header', {},
           h('h2', { textContent: 'xembed' }),
           h('span', { textContent: `v${GM_info.script.version}` }),
+          h('span', { className: 'xembed-by' }, 'by ', h('a', { href: 'https://github.com/13c37/xembed', target: '_blank', rel: 'noopener', textContent: '13c37', title: 'xembed on github' })),
           button('×', 'xembed-x', close)),
         h('main', {}, ...FIELDS.map(([title, rows]) => h('section', {}, h('h3', { textContent: title }), ...rows.map(row)))),
         h('footer', {},
-          button('reset to defaults', 'xembed-link', () => fill(DEFAULTS)),
-          h('a', { href: 'https://github.com/13c37/xembed', target: '_blank', rel: 'noopener', textContent: 'github', className: 'xembed-link' }),
+          button('reset to defaults', 'xembed-link xembed-reset', () => fill(DEFAULTS)),
           button('save', 'xembed-primary', save),
           button('close', 'xembed-secondary', close))));
     inputs.domain.addEventListener('change', syncCustom);
@@ -445,7 +445,9 @@
     .xembed-panel button, .xembed-link { border: 0; background: none; cursor: pointer; text-decoration: none; }
     .xembed-link { color: var(--muted) !important; font-size: 14px; }
     .xembed-link:hover { text-decoration: underline; }
-    .xembed-panel footer a { margin-right: auto; }
+    .xembed-panel footer .xembed-reset { margin-right: auto; color: #f4212e !important; }
+    .xembed-panel .xembed-by a { color: var(--accent); font-weight: 700; text-decoration: none; }
+    .xembed-panel .xembed-by a:hover { text-decoration: underline; }
     .xembed-x { margin-left: auto; font-size: 26px !important; line-height: 1 !important; padding: 0 4px; }
     .xembed-primary, .xembed-secondary { padding: 8px 20px; border-radius: 9999px; font-weight: 700 !important; }
     .xembed-primary { background: var(--fg) !important; color: var(--bg) !important; }

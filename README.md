@@ -57,6 +57,10 @@ which domain: fixupx.com and fxtwitter.com are the same service (fxembed), with 
 
 ## changelog
 
+### 1.0.3
+
+- settings: the header says "by 13c37" with a link to the repo, and "reset to defaults" is red
+
 ### 1.0.2
 
 - settings: the panel follows x's theme while it is open (dark ↔ light), on both layouts.
