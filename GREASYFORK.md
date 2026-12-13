@@ -1,4 +1,4 @@
-**x's copy link copies an embed link instead.** paste a post into discord, telegram and co and it shows up with text, photos and video, via fixupx.com, fxtwitter.com, vxtwitter.com or your own domain.
+**x's copy link copies an embed link instead.** paste a post into discord, telegram and co and it shows up with text, photos and video, via vxtwitter.com, fixupx.com or your own domain.
 
 <img src="https://raw.githubusercontent.com/13c37/xembed/main/docs/demo.webp" alt="demo: share menu, copy embed link, the fixupx.com link is copied" width="410">
 
@@ -8,7 +8,7 @@
 
 ### what you get
 - **share menu**: x's **copy link** becomes **copy embed link**, same place, same click
-- **any domain**: fixupx.com (default), fxtwitter.com, vxtwitter.com, or a custom one like `g.fixupx.com` (gallery) or `d.fixupx.com` (media only)
+- **any domain**: vxtwitter.com (default), fixupx.com, o.fixupx.com (old embed), or a custom one like `g.fixupx.com` (gallery) or `d.fixupx.com` (media only)
 - **ctrl + c on a focused post** (select it with `j` / `k` or a click) copies its embed link
 - **photo viewer**: links the photo you're looking at (`/photo/2`)
 - **quoted posts**: you get the outer post

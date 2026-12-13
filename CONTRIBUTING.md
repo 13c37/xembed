@@ -36,7 +36,7 @@ published as [script 610190](https://greasyfork.org/en/scripts/610190-xembed). i
 
 ### embed domains
 
-- default is fixupx.com (fxembed, the most active project, x.com-style name). presets are only domains of maintained services; aliases that just redirect (fixvx.com) or joke domains stay out, a custom domain covers them.
+- default is vxtwitter.com (since 1.0.4: fxembed's discord embeds broke in december 2026); fixupx.com and o.fixupx.com stay as presets. presets are only domains of maintained services; aliases that just redirect (fixvx.com) or joke domains stay out, a custom domain covers them.
 - link shape: `https://<domain>/<user>/status/<id>`, plus `/photo/<n>` from the photo viewer. both fxembed and vxtwitter accept it. x's tracking query is dropped.
 - a daily read-only cloud check (shared with xsave and twOpenOriginalImage, outside the repo) fetches `https://<domain>/jack/status/20` as discordbot from each preset and expects http 200 with the post text in `og:description`. it reports only when something is off.
 - when a service dies or stops embedding: take its domain out of `DOMAINS` (or change `DEFAULTS.domain` if it was the default), bump `@version`, and add a changelog line. users who had picked it fall back to the default on their own (test `D4`). a new preset needs the same probe to pass first.
@@ -57,7 +57,7 @@ maintainer: violentmonkey on helium (chromium, windows), 1440p at 125 % and 1080
 
 - [xsave](https://github.com/13c37/xsave) (media downloads) and [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (original-size images) are the sibling userscripts. users often run them together, so none may break another. xembed puts its optional button right after share, so xsave's button stays last in the bar.
 - [xtweaks](https://github.com/13c37/xtweaks) bundles this script as its `embed` module. a fix here is ported there in the same round, with its own version bump; how: xtweaks' [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#fixes-between-xtweaks-and-the-single-scripts).
-- the four scripts (xembed, xsave, twOpenOriginalImage and xtweaks) talk through one document event, `13c37:settings-open`: opening one settings panel closes the others. the name is a contract: change it in all four scripts in the same release, never in one.
+- all of the author's userscripts (xembed, xsave, twOpenOriginalImage, xtweaks, [xshadow](https://github.com/13c37/xshadow), [kicktweaks](https://github.com/13c37/kicktweaks)) talk through one document event, `13c37:settings-open`: opening one settings panel closes the others. the name is a contract: change it in all of them in the same release, never in one.
 - the settings panel follows the shared layout and behaviour in [xtweaks docs/settings-panel.md](https://github.com/13c37/xtweaks/blob/main/docs/settings-panel.md); change it there first, then in every script.
 - x markup changes usually hit all three single scripts and xtweaks. after fixing a selector or layout check here, check whether the siblings need the same fix.
 - all four repos follow one shape: readme sections (install, usage, troubleshooting, changelog, credits, license), contributing sections, `tests.yml` and `release.yml`, and the github settings (description style, greasy fork as homepage, topics, the "protect main" ruleset, the greasy fork push webhook). change shared conventions in all four repos together.
