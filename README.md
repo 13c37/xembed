@@ -11,7 +11,7 @@ copy x (twitter) links as embed links that actually show the post in discord, te
 <sub>demo artwork: [@hex_termina](https://x.com/hex_termina), [@shockyoupan](https://x.com/shockyoupan).</sub>
 
 - **share menu**: x's **copy link** becomes **copy embed link**, same place, same click
-- **any domain**: vxtwitter.com (default), fixvx.com, fixupx.com and its old-embed, gallery and media-only variants, or your own (e.g. `m.fixupx.com` for a mosaic)
+- **any domain**: vxtwitter.com (default), fixupx.com, o.fixupx.com, or your own (e.g. `g.fixupx.com` for a gallery embed, `d.fixupx.com` for the bare media)
 - **ctrl + c on a focused post**: select a post with `j` / `k` or a click, nothing highlighted, press `ctrl + c` (`cmd + c` on mac)
 - **photo viewer**: copying from the fullscreen photo view links that photo (`/photo/2`), optional
 - **quoted posts**: copying a post that quotes another copies the outer post
@@ -37,7 +37,7 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 
 | setting | default | what it does |
 |---|---|---|
-| embed domain | vxtwitter.com | the domain links are copied with: vxtwitter.com, fixvx.com ([vxtwitter](https://github.com/dylanpdx/BetterTwitFix)), fixupx.com, o.fixupx.com (old embed), g.fixupx.com (gallery), d.fixupx.com (media only) ([fxembed](https://github.com/FxEmbed/FxEmbed)) or custom |
+| embed domain | vxtwitter.com | the domain links are copied with: vxtwitter.com ([vxtwitter](https://github.com/dylanpdx/BetterTwitFix)), fixupx.com, o.fixupx.com (old embed) ([fxembed](https://github.com/FxEmbed/FxEmbed)) or custom |
 | custom domain | empty | used when embed domain is custom. a pasted url is cut down to its host; anything that isn't a host name falls back to vxtwitter.com |
 | keep the photo number | on | from the photo viewer, link `/photo/n` so discord shows that photo |
 | share menu: copy link | on | turns x's copy link into copy embed link |
@@ -59,7 +59,7 @@ which domain: vxtwitter.com and fixvx.com are one service ([vxtwitter](https://g
 
 ### 1.0.4
 
-- embed domain: vxtwitter.com is the new default, since fxembed's discord embeds are broken right now. new presets fixvx.com, o.fixupx.com (old embed, still works in discord), g.fixupx.com (gallery) and d.fixupx.com (media only). fxtwitter.com is gone from the list (same service as fixupx.com); if you had picked it, links switch to vxtwitter.com.
+- embed domain: vxtwitter.com is the new default, since fxembed's discord embeds are broken right now. new preset o.fixupx.com (fxembed's old embed, still works in discord). fxtwitter.com is gone from the list (same service as fixupx.com); if you had picked it, links switch to vxtwitter.com.
 
 ### 1.0.3
 
