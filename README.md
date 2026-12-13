@@ -57,6 +57,12 @@ which domain: vxtwitter.com and fixvx.com are one service ([vxtwitter](https://g
 
 ## changelog
 
+### 1.0.5
+
+- settings panel, new layout shared by all 13c37 scripts: name (links to github) and version top left, close top right; reset to defaults bottom left, maintained by 13c37 bottom right
+- changes save as you make them, no save button anymore. reset asks once more before it resets
+- solid header and footer, a bit wider (600px), taller rows, keyboard focus stays in the panel; on small screens it fills the screen and fields sit under their label
+
 ### 1.0.4
 
 - embed domain: vxtwitter.com is the new default, since fxembed's discord embeds are broken right now. new preset o.fixupx.com (fxembed's old embed, still works in discord). fxtwitter.com is gone from the list (same service as fixupx.com); if you had picked it, links switch to vxtwitter.com.
