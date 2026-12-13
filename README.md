@@ -57,6 +57,10 @@ which domain: vxtwitter.com and fixvx.com are one service ([vxtwitter](https://g
 
 ## changelog
 
+### 1.0.5
+
+- settings panel: laid out like x's own dialogs, close on the left, title, save on the right. version and the github link moved to the footer, the duplicate close and save buttons are gone
+
 ### 1.0.4
 
 - embed domain: vxtwitter.com is the new default, since fxembed's discord embeds are broken right now. new preset o.fixupx.com (fxembed's old embed, still works in discord). fxtwitter.com is gone from the list (same service as fixupx.com); if you had picked it, links switch to vxtwitter.com.

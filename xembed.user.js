@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.4
+// @version      1.0.5
 // @description  Copy link on x.com copies an embed-fixed link (vxtwitter, fixupx, …) so posts embed properly in Discord and Telegram. Share menu, optional copy button, Ctrl+C on a focused post. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -122,16 +122,16 @@
 
     const overlay = h('div', { className: 'xembed-overlay', onclick: (e) => { if (e.target === overlay) close(); } },
       h('div', { className: `xembed-panel${isDark() ? ' xembed-dark' : ''}`, role: 'dialog', ariaLabel: 'xembed settings' },
+        // laid out like x's own dialogs: close on the left, title, the main action on the right
         h('header', {},
+          h('button', { type: 'button', className: 'xembed-x', ariaLabel: 'close', title: 'close', onclick: close }),
           h('h2', { textContent: 'xembed' }),
-          h('span', { textContent: `v${GM_info.script.version}` }),
-          h('span', { className: 'xembed-by' }, 'by ', h('a', { href: 'https://github.com/13c37/xembed', target: '_blank', rel: 'noopener', textContent: '13c37', title: 'xembed on github' })),
-          button('×', 'xembed-x', close)),
+          button('save', 'xembed-primary', save)),
         h('main', {}, ...FIELDS.map(([title, rows]) => h('section', {}, h('h3', { textContent: title }), ...rows.map(row)))),
         h('footer', {},
-          button('reset to defaults', 'xembed-link xembed-reset', () => fill(DEFAULTS)),
-          button('save', 'xembed-primary', save),
-          button('close', 'xembed-secondary', close))));
+          h('span', { className: 'xembed-meta' }, `v${GM_info.script.version} · `,
+            h('a', { href: 'https://github.com/13c37/xembed', target: '_blank', rel: 'noopener', textContent: 'github', title: 'xembed on github' })),
+          button('reset to defaults', 'xembed-link xembed-reset', () => fill(DEFAULTS)))));
     inputs.domain.addEventListener('change', syncCustom);
     // follow x's theme while the panel is open: new x sets <html data-theme>, old x the body background
     const theme = new MutationObserver(() => overlay.firstChild.classList.toggle('xembed-dark', isDark()));
@@ -423,11 +423,11 @@
       background: var(--bg); color: var(--fg); border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); }
     .xembed-panel.xembed-dark { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #333639; box-shadow: 0 0 0 1px #333639, 0 8px 28px rgba(0, 0, 0, .5); }
     .xembed-panel * { box-sizing: border-box; font: inherit; color: inherit; }
-    .xembed-panel header, .xembed-panel footer { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
-    .xembed-panel header { border-bottom: 1px solid var(--line); }
-    .xembed-panel footer { border-top: 1px solid var(--line); }
+    .xembed-panel header, .xembed-panel footer { position: sticky; z-index: 1; display: flex; align-items: center; gap: 12px;
+      background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); }
+    .xembed-panel header { top: 0; height: 53px; padding: 0 16px 0 12px; }
+    .xembed-panel footer { bottom: 0; padding: 12px 20px; }
     .xembed-panel h2 { margin: 0; font-size: 20px; font-weight: 800; }
-    .xembed-panel header span { color: var(--muted); font-size: 13px; }
     .xembed-panel main { padding: 4px 20px 12px; }
     .xembed-panel h3 { margin: 14px 0 4px; font-size: 17px; font-weight: 800; }
     .xembed-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; cursor: pointer; }
@@ -445,12 +445,17 @@
     .xembed-panel button, .xembed-link { border: 0; background: none; cursor: pointer; text-decoration: none; }
     .xembed-link { color: var(--muted) !important; font-size: 14px; }
     .xembed-link:hover { text-decoration: underline; }
-    .xembed-panel footer .xembed-reset { margin-right: auto; color: #f4212e !important; }
-    .xembed-panel .xembed-by a { color: var(--accent); font-weight: 700; text-decoration: none; }
-    .xembed-panel .xembed-by a:hover { text-decoration: underline; }
-    .xembed-x { margin-left: auto; font-size: 26px !important; line-height: 1 !important; padding: 0 4px; }
-    .xembed-primary, .xembed-secondary { padding: 8px 20px; border-radius: 9999px; font-weight: 700 !important; }
-    .xembed-primary { background: var(--fg) !important; color: var(--bg) !important; }
-    .xembed-secondary { border: 1px solid var(--line) !important; }
+    .xembed-panel footer .xembed-reset { margin-left: auto; color: #f4212e !important; }
+    .xembed-meta { color: var(--muted); font-size: 14px; }
+    .xembed-panel .xembed-meta a { color: inherit; text-decoration: none; }
+    .xembed-panel .xembed-meta a:hover { text-decoration: underline; }
+    /* round icon button, the cross drawn in css: no svg markup for x's trusted types */
+    .xembed-panel .xembed-x { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; transition: background-color .2s; }
+    .xembed-panel .xembed-x:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+    .xembed-x::before, .xembed-x::after { content: ""; position: absolute; top: 17px; left: 9px; width: 18px; height: 2px; border-radius: 1px;
+      background: var(--fg); transform: rotate(45deg); }
+    .xembed-x::after { transform: rotate(-45deg); }
+    .xembed-primary { margin-left: auto; padding: 8px 16px; border-radius: 9999px; font-weight: 700 !important;
+      background: var(--fg) !important; color: var(--bg) !important; }
   `);
 })();
