@@ -4,14 +4,14 @@
 [![greasy fork installs](https://img.shields.io/greasyfork/dt/610190?label=installs)](https://greasyfork.org/en/scripts/610190-xembed)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-copy x (twitter) links as embed links that actually show the post in discord, telegram and co: **copy link** in x's share menu copies `https://fixupx.com/user/status/123` instead of `https://x.com/user/status/123?s=46&t=…`. works on the new x layout (x-web) and the old one.
+copy x (twitter) links as embed links that actually show the post in discord, telegram and co: **copy link** in x's share menu copies `https://vxtwitter.com/user/status/123` instead of `https://x.com/user/status/123?s=46&t=…`. works on the new x layout (x-web) and the old one.
 
 ![demo: share menu, copy embed link, the fixupx.com link is copied](docs/demo.webp)
 
 <sub>demo artwork: [@hex_termina](https://x.com/hex_termina), [@shockyoupan](https://x.com/shockyoupan).</sub>
 
 - **share menu**: x's **copy link** becomes **copy embed link**, same place, same click
-- **any domain**: fixupx.com (default), fxtwitter.com, vxtwitter.com, or your own (e.g. `g.fixupx.com` for a gallery embed, `d.fixupx.com` for the bare media)
+- **any domain**: vxtwitter.com (default), fixupx.com, o.fixupx.com, or your own (e.g. `g.fixupx.com` for a gallery embed, `d.fixupx.com` for the bare media)
 - **ctrl + c on a focused post**: select a post with `j` / `k` or a click, nothing highlighted, press `ctrl + c` (`cmd + c` on mac)
 - **photo viewer**: copying from the fullscreen photo view links that photo (`/photo/2`), optional
 - **quoted posts**: copying a post that quotes another copies the outer post
@@ -37,25 +37,29 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 
 | setting | default | what it does |
 |---|---|---|
-| embed domain | fixupx.com | the domain links are copied with: fixupx.com, fxtwitter.com ([fxembed](https://github.com/FxEmbed/FxEmbed)), vxtwitter.com ([bettertwitfix](https://github.com/dylanpdx/BetterTwitFix)) or custom |
-| custom domain | empty | used when embed domain is custom. a pasted url is cut down to its host; anything that isn't a host name falls back to fixupx.com |
+| embed domain | vxtwitter.com | the domain links are copied with: vxtwitter.com ([vxtwitter](https://github.com/dylanpdx/BetterTwitFix)), fixupx.com, o.fixupx.com (old embed) ([fxembed](https://github.com/FxEmbed/FxEmbed)) or custom |
+| custom domain | empty | used when embed domain is custom. a pasted url is cut down to its host; anything that isn't a host name falls back to vxtwitter.com |
 | keep the photo number | on | from the photo viewer, link `/photo/n` so discord shows that photo |
 | share menu: copy link | on | turns x's copy link into copy embed link |
 | copy button next to share | off | one extra button in every post's action bar |
 | ctrl + c on a focused post | on | copies the focused post's embed link when no text is selected |
 | show a message after copying | on | the toast |
 
-which domain: fixupx.com and fxtwitter.com are the same service (fxembed), with translation (`/en` at the end), gallery (`g.`), media-only (`d.`) and telegram instant view (`i.`) variants. vxtwitter.com is a separate service; use it when fxembed has an outage.
+which domain: vxtwitter.com and fixvx.com are one service ([vxtwitter](https://github.com/dylanpdx/BetterTwitFix)); fixupx.com, fxtwitter.com and twittpr.com are another ([fxembed](https://github.com/FxEmbed/FxEmbed)), with [url modifiers](https://docs.fxembed.com/guide/url-modifiers/) like `o.` (old embed), `g.` (gallery), `d.` (media only), `m.` (mosaic), `t.` (text only), `i.` (telegram instant view) and translation (`/en` at the end). vxtwitter.com is the default because fxembed's discord embeds broke in december 2026 ([FxEmbed#2847](https://github.com/FxEmbed/FxEmbed/issues/2847)); `o.fixupx.com` still embeds there. when one service has an outage, switch to the other.
 
 ## troubleshooting
 
 - **copy link still copies x.com**: the script isn't running. check that it is enabled for x.com in the manager and, on chrome / edge, that **allow user scripts** is on (install step 2).
 - **the menu says copy link, but the pasted link is an embed link**: x changed its menu markup or shows it in a language the script doesn't recognise. the clipboard fallback still rewrites the link; please open an issue with your x language so the label can follow.
-- **discord shows no preview**: the embed service may be down. switch the embed domain (fixupx.com ↔ vxtwitter.com) in the settings.
+- **discord shows no preview**: the embed service may be down. switch the embed domain (vxtwitter.com ↔ fixupx.com or o.fixupx.com) in the settings.
 - **two toasts or two buttons**: two copies of the script are installed; a second copy of xembed stays inactive, but other embed-link extensions (twitembed, fxtwitter link rewrite, …) should be removed.
 - **debug**: open devtools (`f12`) → console and filter for `[xembed]`.
 
 ## changelog
+
+### 1.0.4
+
+- embed domain: vxtwitter.com is the new default, since fxembed's discord embeds are broken right now. new preset o.fixupx.com (fxembed's old embed, still works in discord). fxtwitter.com is gone from the list (same service as fixupx.com); if you had picked it, links switch to vxtwitter.com.
 
 ### 1.0.3
 

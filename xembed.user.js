@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.3
-// @description  Copy link on x.com copies an embed-fixed link (fixupx, fxtwitter, vxtwitter, …) so posts embed properly in Discord and Telegram. Share menu, optional copy button, Ctrl+C on a focused post. Works on the old and the new x-web layout.
+// @version      1.0.4
+// @description  Copy link on x.com copies an embed-fixed link (vxtwitter, fixupx, …) so posts embed properly in Discord and Telegram. Share menu, optional copy button, Ctrl+C on a focused post. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
 // @homepageURL  https://github.com/13c37/xembed
@@ -34,12 +34,12 @@
 
   // ── settings ─────────────────────────────────────────────────────────────
   const DOMAINS = [
-    ['fixupx.com', 'fixupx.com (fxembed)'],
-    ['fxtwitter.com', 'fxtwitter.com (fxembed)'],
     ['vxtwitter.com', 'vxtwitter.com'],
+    ['fixupx.com', 'fixupx.com (fxembed)'],
+    ['o.fixupx.com', 'o.fixupx.com (fxembed, old embed)'],
     ['custom', 'custom…'],
   ];
-  const DEFAULTS = { domain: 'fixupx.com', custom: '', shareMenu: true, button: false, ctrlC: true, toast: true, photo: true };
+  const DEFAULTS = { domain: 'vxtwitter.com', custom: '', shareMenu: true, button: false, ctrlC: true, toast: true, photo: true };
   const settings = { ...DEFAULTS, ...GM_getValue('settings', {}) };
   // a preset taken out of DOMAINS (service shut down) falls back to the default, also for users who picked it
   if (!DOMAINS.some(([value]) => value === settings.domain)) settings.domain = DEFAULTS.domain;
