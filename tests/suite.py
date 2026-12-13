@@ -207,7 +207,7 @@ async def settings(p):
     panel = """() => { const o = document.querySelector('.xembed-overlay'); if (!o) return null;
         const v = [...o.querySelectorAll('input, select')].map((i) => i.type === 'checkbox' ? i.checked : i.value);
         return { domain: v[0], custom: v[1], photo: v[2], shareMenu: v[3], button: v[4], ctrlC: v[5], toast: v[6],
-                 dark: o.firstElementChild.classList.contains('xembed-dark'), version: o.querySelector('.xembed-meta').textContent,
+                 dark: o.firstElementChild.classList.contains('xembed-dark'), version: o.querySelector('.xembed-version').textContent,
                  scheme: getComputedStyle(o.firstElementChild).colorScheme }; }"""
     async def open_panel():
         await ev(pg, "() => window.__menu.find((m) => m.name === 'settings').fn()")
@@ -217,17 +217,31 @@ async def settings(p):
     got = await open_panel()
     defaults = {'domain': 'vxtwitter.com', 'custom': '', 'photo': True, 'shareMenu': True, 'button': False, 'ctrlC': True, 'toast': True}
     check('S2 settings: shows the defaults', got and {k: got[k] for k in defaults} == defaults, got)
-    check("S3 settings: dark like x's dark theme, version shown", got and got['dark'] and got['scheme'] == 'dark' and got['version'] == 'vTEST · github', got)
+    check("S3 settings: dark like x's dark theme, version shown", got and got['dark'] and got['scheme'] == 'dark' and got['version'] == 'vTEST', got)
     got = await ev(pg, """() => { const r = document.querySelector('.xembed-panel').getBoundingClientRect(), h = document.querySelector('.xembed-panel header').getBoundingClientRect();
         return { centred: Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && Math.abs(r.top + r.height / 2 - innerHeight / 2) < 2,
                  header: h.height > 30 && h.top >= r.top, custom: document.querySelector('.xembed-overlay input[type=text]').disabled }; }""")
     check("S14 settings: centred with its header, page styles for [role=dialog] don't leak in; custom domain off until picked", got == {'centred': True, 'header': True, 'custom': True}, got)
-    got = await ev(pg, "() => { const o = document.querySelector('.xembed-overlay'), hd = o.querySelector('header'), a = o.querySelector('footer .xembed-meta a'), r = o.querySelector('.xembed-reset');"
-                       " return { header: [...hd.children].map((e) => e.className || e.tagName), link: a.href, text: a.textContent, red: getComputedStyle(r).color,"
-                       "  line: getComputedStyle(hd).borderBottomWidth, height: Math.round(hd.getBoundingClientRect().height), close: o.querySelector('.xembed-x').ariaLabel }; }")
-    check('S16 settings: header is close, title, save like x; footer has version and the repo link, reset is red',
-          got == {'header': ['xembed-x', 'H2', 'xembed-primary'], 'link': 'https://github.com/13c37/xembed', 'text': 'github', 'red': 'rgb(244, 33, 46)',
-                  'line': '0px', 'height': 53, 'close': 'close'}, got)
+    got = await ev(pg, "() => { const o = document.querySelector('.xembed-overlay'), p = o.querySelector('.xembed-panel'), hd = o.querySelector('header'), ft = o.querySelector('footer'), r = o.querySelector('.xembed-reset');"
+                       " return { header: [...hd.children].map((e) => e.className || e.tagName), name: hd.querySelector('h2 a').href, footer: [...ft.children].map((e) => e.className),"
+                       "  by: ft.querySelector('.xembed-by').textContent, me: ft.querySelector('.xembed-by a').href, red: getComputedStyle(r).color,"
+                       "  lines: [getComputedStyle(hd).borderBottomWidth, getComputedStyle(ft).borderTopWidth], height: Math.round(hd.getBoundingClientRect().height),"
+                       "  width: Math.round(p.getBoundingClientRect().width), labelled: document.getElementById(p.getAttribute('aria-labelledby')).tagName,"
+                       "  rows: Math.min(...[...o.querySelectorAll('.xembed-row')].map((e) => e.getBoundingClientRect().height)) >= 44, save: [...o.querySelectorAll('button')].some((b) => b.textContent === 'save') }; }")
+    check('S16 settings: name (repo link) and version left, close right; reset left, maintained by 13c37 right; solid bars, 600 wide, 44px rows, no save button',
+          got == {'header': ['H2', 'xembed-x'], 'name': 'https://github.com/13c37/xembed', 'footer': ['xembed-link xembed-reset', 'xembed-by'], 'by': 'maintained by 13c37',
+                  'me': 'https://github.com/13c37', 'red': 'rgb(244, 33, 46)', 'lines': ['1px', '1px'], 'height': 53, 'width': 600, 'labelled': 'H2', 'rows': True, 'save': False}, got)
+    await ev(pg, "() => document.querySelector('.xembed-panel').focus()")
+    focus = []
+    for keys in ('Shift+Tab', 'Tab'):
+        await pg.keyboard.press(keys); focus.append(await ev(pg, "() => document.activeElement.textContent"))
+    check('S17 settings: tab stays inside the dialog', focus == ['13c37', 'xembed'], focus)
+    vp = pg.viewport_size
+    await pg.set_viewport_size({'width': 400, 'height': 700}); await pg.wait_for_timeout(100)
+    got = await ev(pg, "() => { const p = document.querySelector('.xembed-panel').getBoundingClientRect();"
+                       " return { full: [Math.round(p.left), Math.round(p.top), Math.round(p.width), Math.round(p.height)], stacked: getComputedStyle(document.querySelector('.xembed-row:has(select)')).flexDirection }; }")
+    check('S18 settings: on a phone-sized screen the panel fills it and fields sit under their label', got == {'full': [0, 0, 400, 700], 'stacked': 'column'}, got)
+    await pg.set_viewport_size(vp)
     check('S4 settings: announces itself on the shared 13c37:settings-open event', await ev(pg, 'window.__opened') == 1)
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(50)
     check('S5 settings: esc closes', await ev(pg, panel) is None)
@@ -239,10 +253,11 @@ async def settings(p):
     check('S15 settings: picking custom enables the custom domain', await ev(pg, "() => !document.querySelector('.xembed-overlay input[type=text]').disabled"))
     await pg.fill('.xembed-overlay input[type=text]', ' https://D.FixupX.com/foo ')
     await pg.click('.xembed-overlay .xembed-row:has-text("copy button") input')
-    await pg.click('.xembed-overlay .xembed-primary'); await pg.wait_for_timeout(100)
+    await pg.wait_for_timeout(100)
     stored = await ev(pg, "() => JSON.parse(localStorage.getItem('gm:settings'))")
     saved = {**defaults, 'domain': 'custom', 'custom': 'd.fixupx.com', 'button': True}
-    check('S7 settings: save cleans the custom domain, stores and closes', stored == saved and await ev(pg, panel) is None, stored)
+    check('S7 settings: changes save as they are made, the custom domain cleaned', stored == saved, stored)
+    await pg.click('.xembed-overlay .xembed-x'); await pg.wait_for_timeout(50)
     got = await ev(pg, "() => document.querySelectorAll('.xembed-btn').length")
     check('S8 settings: the copy button appears right after saving', got == 3, got)
     await pg.click('#t1001 .xembed-btn'); await pg.wait_for_timeout(100)
@@ -251,12 +266,14 @@ async def settings(p):
     await goto(pg, 'https://x.com/home')
     got = await open_panel()
     check('S10 settings: kept after a reload', got and {k: got[k] for k in saved} == saved, got)
-    await pg.click('.xembed-overlay button:text("reset to defaults")')
+    await pg.click('.xembed-overlay .xembed-reset')
+    first = [await ev(pg, "() => document.querySelector('.xembed-reset').textContent"), await ev(pg, "() => JSON.parse(localStorage.getItem('gm:settings'))")]
+    await pg.click('.xembed-overlay .xembed-reset')
     got = await ev(pg, panel)
-    await pg.click('.xembed-overlay .xembed-x'); await pg.wait_for_timeout(50)
     stored = await ev(pg, "() => JSON.parse(localStorage.getItem('gm:settings'))")
-    check('S11 settings: reset refills the form, close without save keeps the stored values',
-          {k: got[k] for k in defaults} == defaults and stored == saved and await ev(pg, panel) is None, (got, stored))
+    check('S11 settings: reset asks once more, then refills the form and stores the defaults',
+          first == ['click again to reset', saved] and {k: got[k] for k in defaults} == defaults and stored == defaults, (first, got, stored))
+    await pg.click('.xembed-overlay .xembed-x'); await pg.wait_for_timeout(50)
     await goto(pg, 'https://x.com/home?light=1')
     got = await open_panel()
     check("S12 settings: light like x's light theme", got and got['dark'] is False, got)
