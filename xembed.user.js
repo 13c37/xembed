@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.3
-// @description  Copy link on x.com copies an embed-fixed link (fixupx, fxtwitter, vxtwitter, …) so posts embed properly in Discord and Telegram. Share menu, optional copy button, Ctrl+C on a focused post. Works on the old and the new x-web layout.
+// @version      1.0.4
+// @description  Copy link on x.com copies an embed-fixed link (vxtwitter, fixupx, …) so posts embed properly in Discord and Telegram. Share menu, optional copy button, Ctrl+C on a focused post. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
 // @homepageURL  https://github.com/13c37/xembed
@@ -34,12 +34,15 @@
 
   // ── settings ─────────────────────────────────────────────────────────────
   const DOMAINS = [
+    ['vxtwitter.com', 'vxtwitter.com (vxtwitter)'],
+    ['fixvx.com', 'fixvx.com (vxtwitter)'],
     ['fixupx.com', 'fixupx.com (fxembed)'],
-    ['fxtwitter.com', 'fxtwitter.com (fxembed)'],
-    ['vxtwitter.com', 'vxtwitter.com'],
+    ['o.fixupx.com', 'o.fixupx.com (fxembed, old embed)'],
+    ['g.fixupx.com', 'g.fixupx.com (fxembed, gallery)'],
+    ['d.fixupx.com', 'd.fixupx.com (fxembed, media only)'],
     ['custom', 'custom…'],
   ];
-  const DEFAULTS = { domain: 'fixupx.com', custom: '', shareMenu: true, button: false, ctrlC: true, toast: true, photo: true };
+  const DEFAULTS = { domain: 'vxtwitter.com', custom: '', shareMenu: true, button: false, ctrlC: true, toast: true, photo: true };
   const settings = { ...DEFAULTS, ...GM_getValue('settings', {}) };
   // a preset taken out of DOMAINS (service shut down) falls back to the default, also for users who picked it
   if (!DOMAINS.some(([value]) => value === settings.domain)) settings.domain = DEFAULTS.domain;
@@ -47,7 +50,7 @@
   const FIELDS = [
     ['link', [
       ['domain', 'embed domain', DOMAINS],
-      ['custom', 'custom domain', 'text', 'used when embed domain is custom, e.g. g.fixupx.com (gallery) or d.fixupx.com (media only)'],
+      ['custom', 'custom domain', 'text', 'used when embed domain is custom, e.g. m.fixupx.com (mosaic) or t.fixupx.com (text only)'],
       ['photo', 'keep the photo number', 'switch', 'from the photo viewer, link /photo/2 instead of the whole post'],
     ]],
     ['copy with', [
