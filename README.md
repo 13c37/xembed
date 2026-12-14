@@ -57,6 +57,14 @@ which domain: vxtwitter.com and fixvx.com are one service ([vxtwitter](https://g
 
 ## changelog
 
+### 1.0.6
+
+- the copy embed button sits after xsave's download button, so the row reads download, copy embed, open image whichever scripts run
+- a share without a post behind it (a profile's share) keeps x's own copy link; no button where no post resolves
+- ctrl + c in any of x's media viewers copies the post from the address, not only on `/photo/n` and `/video/n`
+- x-web posts without an inner article resolve through their wrapper
+- ctrl + c leaves x's own layers alone: a post under an open menu or dialog, or a dialog that isn't a media viewer (likes, report), keeps x's ctrl + c
+
 ### 1.0.5
 
 - settings panel, new layout shared by all 13c37 scripts: name (links to github) and version top left, close top right; reset to defaults bottom left, maintained by 13c37 bottom right

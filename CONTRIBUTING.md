@@ -55,7 +55,7 @@ maintainer: violentmonkey on helium (chromium, windows), 1440p at 125 % and 1080
 
 ### related
 
-- [xsave](https://github.com/13c37/xsave) (media downloads) and [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (original-size images) are the sibling userscripts. users often run them together, so none may break another. xembed puts its optional button right after share, so xsave's button stays last in the bar.
+- [xsave](https://github.com/13c37/xsave) (media downloads) and [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (original-size images) are the sibling userscripts. users often run them together, so none may break another. buttons follow the shared order after share: download (xsave), copy embed (xembed), open image (twOpenOriginalImage).
 - [xtweaks](https://github.com/13c37/xtweaks) bundles this script as its `embed` module. a fix here is ported there in the same round, with its own version bump; how: xtweaks' [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#fixes-between-xtweaks-and-the-single-scripts).
 - all of the author's userscripts (xembed, xsave, twOpenOriginalImage, xtweaks, [xshadow](https://github.com/13c37/xshadow), [kicktweaks](https://github.com/13c37/kicktweaks)) talk through one document event, `13c37:settings-open`: opening one settings panel closes the others. the name is a contract: change it in all of them in the same release, never in one.
 - the settings panel follows the shared layout and behaviour in [xtweaks docs/settings-panel.md](https://github.com/13c37/xtweaks/blob/main/docs/settings-panel.md); change it there first, then in every script.
