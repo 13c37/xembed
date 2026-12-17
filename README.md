@@ -12,12 +12,12 @@
 
 ## what you get
 
-- 🔗 **links that embed:** x's **copy link** becomes **copy embed link**, same place, same click. x's tracking parameters (`?s=`, `&t=`) are dropped
-- 🌐 **any embed domain:** vxtwitter.com (default), fixupx.com, o.fixupx.com, or your own (e.g. `g.fixupx.com` for a gallery embed, `d.fixupx.com` for the bare media)
-- ⌨️ **ctrl + c on a post:** select a post with <kbd>j</kbd> / <kbd>k</kbd> or a click, nothing highlighted, press <kbd>ctrl</kbd> + <kbd>c</kbd> (<kbd>cmd</kbd> + <kbd>c</kbd> on mac)
-- 🖼️ **photos and quotes:** copying from the fullscreen photo view links that photo (`/photo/2`, optional); a post that quotes another copies the outer post
-- ✨ **optional copy button** next to share, matching x's own icons, and a short message after copying that says which domain was used (can be turned off)
-- 🌗 **works on the new x layout (x-web) and the old one**, light and dark
+- **links that embed:** x's **copy link** becomes **copy embed link**, same place, same click. x's tracking parameters (`?s=`, `&t=`) are dropped
+- **any embed domain:** vxtwitter.com (default), fixupx.com, o.fixupx.com, or your own (e.g. `g.fixupx.com` for a gallery embed, `d.fixupx.com` for the bare media)
+- **ctrl + c on a post:** select a post with <kbd>j</kbd> / <kbd>k</kbd> or a click, nothing highlighted, press <kbd>ctrl</kbd> + <kbd>c</kbd> (<kbd>cmd</kbd> + <kbd>c</kbd> on mac)
+- **photos and quotes:** copying from the fullscreen photo view links that photo (`/photo/2`, optional); a post that quotes another copies the outer post
+- **optional copy button** next to share, matching x's own icons, and a short message after copying that says which domain was used (can be turned off)
+- **works on the new x layout (x-web) and the old one**, light and dark
 
 ## install (2 minutes)
 
