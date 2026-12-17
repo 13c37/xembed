@@ -52,20 +52,20 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: release notes from readme changelog
+      - name: release notes from changelog
         if: steps.tag.outputs.exists == 'false'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          # body of "### <version>" up to the next heading, outer blank lines trimmed
-          awk -v want="### $VERSION" '
+          # body of "## <version>" up to the next heading, outer blank lines trimmed
+          awk -v want="## $VERSION" '
             $0 == want { on = 1; next }
             on && /^#/ { exit }
             on && NF { if (n) for (i = 1; i <= gap; i++) print ""; print; n++; gap = 0; next }
             on && n { gap++ }
-          ' README.md > notes.md
+          ' CHANGELOG.md > notes.md
           if ! grep -q '[^[:space:]]' notes.md; then
-            echo "::error file=README.md::no changelog entry '### $VERSION' in README.md"
+            echo "::error file=CHANGELOG.md::no changelog entry '## $VERSION' in CHANGELOG.md"
             exit 1
           fi
           # shellcheck disable=SC2016 # backticks are literal markdown, not command substitution
