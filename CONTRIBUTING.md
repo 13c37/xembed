@@ -1,6 +1,6 @@
 # contributing
 
-userscript that makes x's copy link copy an embed link (fixupx, fxtwitter, vxtwitter, …); usage, settings and changelog in [README.md](README.md), how it works in [docs/how-it-works.md](docs/how-it-works.md).
+userscript that makes x's copy link copy an embed link (fixupx, fxtwitter, vxtwitter, …); usage and settings in [README.md](README.md), changelog in [CHANGELOG.md](CHANGELOG.md), how it works in [docs/how-it-works.md](docs/how-it-works.md).
 
 ## git and prs
 
@@ -26,7 +26,7 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 
 ### releases
 
-- every user-facing change bumps `@version` in the userscript header and adds a `### <version>` entry under `## changelog` in [README.md](README.md), in the same commit. userscript managers update from the raw github url (`@updateURL`), so a merge to `main` is a release.
+- every user-facing change bumps `@version` in the userscript header and adds a `## <version>` entry at the top of [CHANGELOG.md](CHANGELOG.md), in the same commit. userscript managers update from the raw github url (`@updateURL`), so a merge to `main` is a release.
 - the changelog lists user-facing changes only, in plain words; no refactors, tests or ci.
 - `.github/workflows/release.yml` turns a new `@version` on `main` into tag `v<version>` and a github release with that changelog entry as notes and the script attached. never tag or release by hand; a push without a version bump releases nothing.
 
@@ -61,5 +61,5 @@ maintainer: violentmonkey on helium (chromium, windows), 1440p at 125 % and 1080
 - the settings panel follows the shared layout and behaviour in [xtweaks docs/settings-panel.md](https://github.com/13c37/xtweaks/blob/main/docs/settings-panel.md); change it there first, then in every script.
 - where a button or menu hook goes, how it finds its post and how it reports success follow the shared rules in [xtweaks docs/x-ui-rules.md](https://github.com/13c37/xtweaks/blob/main/docs/x-ui-rules.md); change them there first, then in every script.
 - x markup changes usually hit all three single scripts and xtweaks. after fixing a selector or layout check here, check whether the siblings need the same fix.
-- all four repos follow one shape: readme sections (install, usage, troubleshooting, changelog, credits, license), contributing sections, `tests.yml` and `release.yml`, and the github settings (description style, greasy fork as homepage, topics, the "protect main" ruleset, the greasy fork push webhook). change shared conventions in all four repos together.
+- all four repos follow one shape: readme sections (install, usage, troubleshooting, changelog, credits, license), contributing sections, `tests.yml` and `release.yml`, and the github settings (description style, greasy fork as homepage, topics, the "protect main" ruleset, the greasy fork push webhook). change shared conventions in all four repos together. exception on trial: xembed tries a friendlier readme first (pitch, what you get, install, how to use, faq, settings and troubleshooting folded into `<details>`, changelog in `CHANGELOG.md`); the other three follow once it's confirmed.
 - twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md) is the shared reference on x's layouts for all four scripts; add findings from xembed work there, not here.
