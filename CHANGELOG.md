@@ -2,6 +2,10 @@
 
 user-facing changes of [xembed](README.md), newest first. each version is also a [github release](https://github.com/13c37/xembed/releases) with the script attached.
 
+## 1.0.7
+
+- new buttons are sized in one go instead of one layout pass per post, so scrolling a timeline with many new posts does less work
+
 ## 1.0.6
 
 - the copy embed button sits after xsave's download button, so the row reads download, copy embed, open image whichever scripts run
