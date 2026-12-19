@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.7
-// @description  Copy link on x.com copies an embed-fixed link (vxtwitter, fixupx, …) so posts embed properly in Discord and Telegram. Share menu, optional copy button, Ctrl+C on a focused post. Works on the old and the new x-web layout.
+// @version      1.0.8
+// @description  x (twitter) copy link gives an embed link · vxtwitter, fixupx and co · posts show up in discord and telegram · share menu, copy button, ctrl+c · old and new x layout
 // @author       13c37
 // @license      MIT
 // @homepageURL  https://github.com/13c37/xembed
