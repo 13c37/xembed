@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.8
-// @description  x (twitter) copy link gives an embed link · vxtwitter, fixupx and co · posts show up in discord and telegram · share menu, copy button, ctrl+c · old and new x layout
+// @version      1.0.9
+// @description  copy x (twitter) links that embed in discord and telegram · old and new layout
 // @author       13c37
 // @license      MIT
 // @homepageURL  https://github.com/13c37/xembed

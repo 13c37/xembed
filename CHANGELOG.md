@@ -2,6 +2,10 @@
 
 user-facing changes of [xembed](README.md), newest first. each version is also a [github release](https://github.com/13c37/xembed/releases) with the script attached.
 
+## 1.0.9
+
+- lighter script description.
+
 ## 1.0.8
 
 - shorter, lowercase script description.
