@@ -2,6 +2,10 @@
 
 user-facing changes of [xembed](README.md), newest first. each version is also a [github release](https://github.com/13c37/xembed/releases) with the script attached.
 
+## 1.0.10
+
+- settings open from **scripts** in x's left nav, right above more. with more than one 13c37 script installed, it lists them and each opens its own panel. the userscript manager menu still works.
+
 ## 1.0.9
 
 - lighter script description.
