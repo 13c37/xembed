@@ -6,8 +6,11 @@ release checks: the userscript runs on simulated x.com pages in headless chromiu
 pip install -r tests/requirements.txt
 python -m playwright install chromium
 python tests/suite.py
+python tests/nav_suite.py
 ```
 
 `python tests/suite.py path/to/other.user.js` runs the checks against another copy of the script, e.g. the one on `main`, to see whether a check catches a bug.
 
 covers, on both layouts: relabelling and taking over x's copy link (click and enter), the menu closing, the toast, quoted posts, ctrl + c on a focused post and a focused quote, ctrl + c with a text selection, the clipboard fallback for a menu the script can't read (tracking parameters dropped), the optional button (placement, x's icon size and colour, states), everything switched off; the photo viewer with and without `/photo/n`, preset, custom and invalid domains, the settings panel (defaults, theme, also when x switches it while the panel is open, save, reset, esc, the shared `13c37:settings-open` event), a second copy of the script, and page errors.
+
+`python tests/nav_suite.py` checks the **scripts** entry in x's left nav (`nav_fixture.html`, both layouts): one copy of x's more with a gear right above it, the panel opening at once with one script, the shared menu with two, closing, x re-rendering its nav, and no second entry.
