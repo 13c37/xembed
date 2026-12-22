@@ -49,6 +49,8 @@ how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
 
 settings: **scripts** in x's left nav, right above more (or the userscript manager menu → **settings**). with more than one 13c37 script installed, **scripts** lists them and each opens its own panel. the panel follows x's light / dark theme, and opening it closes the settings panels of [xsave](https://github.com/13c37/xsave) and [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (and vice versa) so they never stack. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it.
 
+<img src="docs/settings.webp" alt="the xembed settings panel" width="300">
+
 | setting | default | what it does |
 |---|---|---|
 | embed domain | vxtwitter.com | the domain links are copied with: vxtwitter.com ([vxtwitter](https://github.com/dylanpdx/BetterTwitFix)), fixupx.com, o.fixupx.com (old embed) ([fxembed](https://github.com/FxEmbed/FxEmbed)) or custom |
