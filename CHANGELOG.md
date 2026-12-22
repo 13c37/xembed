@@ -2,6 +2,10 @@
 
 user-facing changes of [xembed](README.md), newest first. each version is also a [github release](https://github.com/13c37/xembed/releases) with the script attached.
 
+## 1.0.15
+
+- fix: on the new layout, posts without any reply, repost or like had no copy embed button.
+
 ## 1.0.14
 
 - the row reads share, download, copy embed again; the swap of the last version is undone.
