@@ -1,6 +1,6 @@
 **x's copy link copies an embed link instead.** paste a post into discord, telegram and co and it shows up with text, photos and video, via vxtwitter.com, fixupx.com or your own domain.
 
-<img src="https://raw.githubusercontent.com/13c37/xembed/main/docs/demo.webp" alt="demo: open the share menu, click copy embed link, the vxtwitter.com link is copied" width="600">
+<img src="https://raw.githubusercontent.com/13c37/xembed/main/docs/demo.webp" alt="demo: open the share menu, click copy embed link, the vxtwitter.com link is copied" width="829">
 
 <sub>demo artwork: @hex_termina</sub>
 

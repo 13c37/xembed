@@ -1,12 +1,12 @@
 # xembed
 
+**copy x (twitter) links that actually show the post in discord, telegram and co.** x's **copy link** gives you `https://vxtwitter.com/user/status/123` instead of `https://x.com/user/status/123?s=46&t=…`.
+
 [![greasy fork version](https://img.shields.io/greasyfork/v/610190?label=greasy%20fork)](https://greasyfork.org/en/scripts/610190-xembed)
 [![greasy fork installs](https://img.shields.io/greasyfork/dt/610190?label=installs)](https://greasyfork.org/en/scripts/610190-xembed)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**copy x (twitter) links that actually show the post in discord, telegram and co.** x's **copy link** gives you `https://vxtwitter.com/user/status/123` instead of `https://x.com/user/status/123?s=46&t=…`.
-
-<img src="docs/demo.webp" alt="demo: open the share menu, click copy embed link, the vxtwitter.com link is copied" width="600">
+<img src="docs/demo.webp" alt="demo: open the share menu, click copy embed link, the vxtwitter.com link is copied" width="829">
 
 <sub>demo artwork: [@hex_termina](https://x.com/hex_termina).</sub>
 
