@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.14
+// @version      1.0.15
 // @description  copy x (twitter) links that embed in discord and telegram · old and new layout
 // @author       13c37
 // @license      MIT
@@ -628,8 +628,12 @@
     const bars = new Set();
     for (const like of document.querySelectorAll(LIKE_SELECTOR)) {
       if (like.closest(QUOTE)) continue;
-      const bar = like.closest('[role="group"]');
-      if (bar) bars.add(bar);
+      // x-web's bar is a role=group only once the post has a reply, repost or like, before that a plain div around the
+      // buttons. in the photo viewer each button has a wrapper of its own, so the group comes first
+      const post = like.closest('article, [data-href], [role="dialog"]');
+      const group = like.closest('[role="group"]');
+      if (group && (!post || post.contains(group))) bars.add(group);
+      else if (like.dataset.engagementAction) bars.add(like.parentElement);
     }
     for (const bar of bars) processBar(bar);
     matchNative();
