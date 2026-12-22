@@ -1,8 +1,8 @@
 **x's copy link copies an embed link instead.** paste a post into discord, telegram and co and it shows up with text, photos and video, via vxtwitter.com, fixupx.com or your own domain.
 
-<img src="https://raw.githubusercontent.com/13c37/xembed/main/docs/demo.webp" alt="demo: share menu, copy embed link, the fixupx.com link is copied" width="410">
+<img src="https://raw.githubusercontent.com/13c37/xembed/main/docs/demo.webp" alt="demo: open the share menu, click copy embed link, the vxtwitter.com link is copied" width="600">
 
-<sub>demo artwork: @hex_termina, @shockyoupan</sub>
+<sub>demo artwork: @hex_termina</sub>
 
 **works on the new x layout** (the x-web redesign rolling out since november 2026) **and the old one.** nothing to set up.
 

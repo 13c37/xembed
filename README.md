@@ -6,9 +6,9 @@
 
 **copy x (twitter) links that actually show the post in discord, telegram and co.** x's **copy link** gives you `https://vxtwitter.com/user/status/123` instead of `https://x.com/user/status/123?s=46&t=…`.
 
-![demo: share menu, copy embed link, the fixupx.com link is copied](docs/demo.webp)
+<img src="docs/demo.webp" alt="demo: open the share menu, click copy embed link, the vxtwitter.com link is copied" width="600">
 
-<sub>demo artwork: [@hex_termina](https://x.com/hex_termina), [@shockyoupan](https://x.com/shockyoupan).</sub>
+<sub>demo artwork: [@hex_termina](https://x.com/hex_termina).</sub>
 
 ## what you get
 
