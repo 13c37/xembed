@@ -32,7 +32,7 @@
 | share a post to discord | share → **copy embed link**, then paste |
 | copy without opening a menu | select a post (<kbd>j</kbd> / <kbd>k</kbd> or a click) and press <kbd>ctrl</kbd> + <kbd>c</kbd> |
 | link one photo of a post | open the photo, press <kbd>ctrl</kbd> + <kbd>c</kbd> |
-| use another embed domain, or a copy button | **scripts** in x's left nav (or the userscript manager menu → **settings**) |
+| use another embed domain, or a copy button | **scripts** in x's more menu (or the userscript manager menu → **settings**) |
 
 how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
 
@@ -47,7 +47,7 @@ how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
 <details>
 <summary><b>all settings</b> (click to open)</summary>
 
-settings: **scripts** in x's left nav, right above more (or the userscript manager menu → **settings**). with more than one 13c37 script installed, **scripts** lists them and each opens its own panel. the panel follows x's light / dark theme, and opening it closes the settings panels of [xsave](https://github.com/13c37/xsave) and [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (and vice versa) so they never stack. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it.
+settings: **scripts** in x's more menu, right above settings and privacy (or the userscript manager menu → **settings**). with more than one 13c37 script installed, **scripts** lists them and each opens its own panel. the panel follows x's light / dark theme, and opening it closes the settings panels of [xsave](https://github.com/13c37/xsave) and [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (and vice versa) so they never stack. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it.
 
 <img src="docs/settings.webp" alt="the xembed settings panel" width="300">
 

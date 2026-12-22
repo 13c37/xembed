@@ -2,6 +2,11 @@
 
 user-facing changes of [xembed](README.md), newest first. each version is also a [github release](https://github.com/13c37/xembed/releases) with the script attached.
 
+## 1.0.12
+
+- settings open from **scripts** in x's more menu now, right above settings and privacy, instead of x's left nav. new icons, and the list of several scripts looks like x's own menus.
+- until every 13c37 script is updated, older ones show in that list without an icon.
+
 ## 1.0.11
 
 - settings: changes saved in another tab are no longer undone by the next change here.
