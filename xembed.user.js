@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.10
+// @version      1.0.11
 // @description  copy x (twitter) links that embed in discord and telegram · old and new layout
 // @author       13c37
 // @license      MIT
@@ -42,7 +42,8 @@
   const DEFAULTS = { domain: 'vxtwitter.com', custom: '', shareMenu: true, button: false, ctrlC: true, toast: true, photo: true };
   const settings = { ...DEFAULTS, ...GM_getValue('settings', {}) };
   // a preset taken out of DOMAINS (service shut down) falls back to the default, also for users who picked it
-  if (!DOMAINS.some(([value]) => value === settings.domain)) settings.domain = DEFAULTS.domain;
+  const checkDomain = () => { if (!DOMAINS.some(([value]) => value === settings.domain)) settings.domain = DEFAULTS.domain; };
+  checkDomain();
   /** [section, [[key, label, control, hint?]]]; control: 'switch' | 'text' | [[value, text]] */
   const FIELDS = [
     ['link', [
@@ -169,6 +170,10 @@
     theme.observe(document.body, { attributes: true, attributeFilter: ['style'] });
     overlay.addEventListener('change', save);
     overlay.addEventListener('input', save);
+    // another tab may have saved since this page loaded: take its values over first, or the next change here would undo them
+    Object.assign(settings, DEFAULTS, GM_getValue('settings', {}));
+    checkDomain();
+    queueScan();
     fill(settings);
     filling = false;
     document.addEventListener('keydown', onKey, true);
@@ -537,7 +542,7 @@
       btn = createButton();
       // shared order after share: download (xsave), copy embed (xembed), open image (twOpenOriginalImage)
       let slot = [...bar.children].find((c) => c.contains(share));
-      while (slot?.nextElementSibling?.matches('.xsave-btn')) slot = slot.nextElementSibling;
+      while (slot?.nextElementSibling?.matches('.xsave-btn, .xt-save-btn')) slot = slot.nextElementSibling;
       slot ? slot.after(btn) : bar.append(btn);
     }
     if (!('styled' in btn.dataset)) unstyled.push([btn, share]);
