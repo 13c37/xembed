@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.13
+// @version      1.0.14
 // @description  copy x (twitter) links that embed in discord and telegram · old and new layout
 // @author       13c37
 // @license      MIT
@@ -583,8 +583,9 @@
     if (!share || !postAt(share)) return btn?.remove();
     if (!btn) {
       btn = createButton();
-      // shared order after share: copy embed (xembed), download (xsave), open image (twOpenOriginalImage)
-      const slot = [...bar.children].find((c) => c.contains(share));
+      // shared order after share: download (xsave), copy embed (xembed), open image (twOpenOriginalImage)
+      let slot = [...bar.children].find((c) => c.contains(share));
+      while (slot?.nextElementSibling?.matches('.xsave-btn, .xt-save-btn')) slot = slot.nextElementSibling;
       slot ? slot.after(btn) : bar.append(btn);
     }
     if (!('styled' in btn.dataset)) unstyled.push([btn, share]);
