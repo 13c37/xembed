@@ -2,6 +2,10 @@
 
 user-facing changes of [xembed](README.md), newest first. each version is also a [github release](https://github.com/13c37/xembed/releases) with the script attached.
 
+## 1.0.13
+
+- the row reads share, copy embed, download now: the copy embed button and the download button swapped places, with [xsave](https://github.com/13c37/xsave) 1.8.8 or [xtweaks](https://github.com/13c37/xtweaks) 0.3.21.
+
 ## 1.0.12
 
 - settings open from **scripts** in x's more menu now, right above settings and privacy, instead of x's left nav. new icons, and the list of several scripts looks like x's own menus.
