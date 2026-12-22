@@ -211,14 +211,15 @@ async def rules(p):
     check('R3 profile: no page errors', not st['errs'], st['errs'][:2])
     await b.close()
 
-    b, pg, st = await setup(p, 'new', query=cfg(button=True) + '&xsave=1')
-    got = await ev(pg, """() => [...document.querySelectorAll('[role=group]')].map((g) => {
-        const b = g.querySelector('.xembed-btn');
-        return !!b && b.previousElementSibling?.matches('.xsave-btn') && b.previousElementSibling.previousElementSibling.contains(g.querySelector('[data-engagement-action=share]'));
-    })""")
-    check('R4 button order: share, xsave download, copy embed', got and all(got), got)
-    check('R5 button order: no page errors', not st['errs'], st['errs'][:2])
-    await b.close()
+    for tag, other in (('R4', 'xsave-btn'), ('R4b', 'xt-save-btn')):
+        b, pg, st = await setup(p, 'new', query=cfg(button=True) + '&xsave=' + other)
+        got = await ev(pg, """(other) => [...document.querySelectorAll('[role=group]')].map((g) => {
+            const b = g.querySelector('.xembed-btn');
+            return !!b && b.previousElementSibling?.matches('.' + other) && b.previousElementSibling.previousElementSibling.contains(g.querySelector('[data-engagement-action=share]'));
+        })""", other)
+        check(f'{tag} button order: share, download (.{other}), copy embed', got and all(got), got)
+        check(f'{tag} button order: no page errors', not st['errs'], st['errs'][:2])
+        await b.close()
 
     b, pg, st = await setup(p, 'new', query=cfg(button=True) + '&bare=1')
     await share(pg, 'new', '#bare')
@@ -345,6 +346,24 @@ async def settings(p):
     got = await ev(pg, panel)
     check("S12c settings: follows x to light while open (old layout: body background)", got is not None and got['dark'] is False, got)
     check('S13 settings: no page errors', not st['errs'], st['errs'][:2])
+    await b.close()
+
+    # another tab saves while this one is open: change the storage behind the script's back
+    b, pg, st = await setup(p, 'new')
+    await ev(pg, "() => localStorage.setItem('gm:settings', JSON.stringify({ domain: 'fixupx.com', photo: false, button: true }))")
+    got = await open_panel()
+    await pg.wait_for_timeout(100)
+    shown = await ev(pg, "() => [document.querySelector('.xembed-overlay select').value, document.querySelectorAll('.xembed-btn').length > 0]")
+    check('S19 saved in another tab: the panel opens with those values and they apply here', shown == ['fixupx.com', True], shown)
+    await pg.click('.xembed-overlay .xembed-row:has-text("ctrl + c") input'); await pg.wait_for_timeout(100)
+    stored = await ev(pg, "() => JSON.parse(localStorage.getItem('gm:settings'))")
+    check('S20 saved in another tab: a change here keeps them', [stored['domain'], stored['photo'], stored['button'], stored['ctrlC']] == ['fixupx.com', False, True, False], stored)
+    await ev(pg, "() => document.dispatchEvent(new CustomEvent('13c37:settings-open'))")
+    await ev(pg, "() => localStorage.setItem('gm:settings', JSON.stringify({ domain: 'gone.example' }))")
+    await open_panel()
+    got = await ev(pg, "() => document.querySelector('.xembed-overlay select').value")
+    check('S21 saved in another tab: a domain that is no longer offered falls back to the default', got == 'vxtwitter.com', got)
+    check('S22 saved in another tab: no page errors', not st['errs'], st['errs'][:2])
     await b.close()
 
 async def second_copy(p):
