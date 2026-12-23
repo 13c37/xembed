@@ -14,6 +14,7 @@
 - **ctrl + c on a focused post** (select it with `j` / `k` or a click) copies its embed link
 - **photo viewer**: links the photo you're looking at (`/photo/2`)
 - **quoted posts**: you get the outer post
+- **star on gifs**: copies the bare gif instead of the post, ready for discord's gif favourites
 - **clean links**: x's tracking parameters are dropped
 - optional copy button next to share, and a short message after copying
 

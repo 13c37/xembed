@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.15
+// @version      1.0.16
 // @description  copy x (twitter) links that embed in discord and telegram · old and new layout
 // @author       13c37
 // @license      MIT
@@ -39,7 +39,7 @@
     ['o.fixupx.com', 'o.fixupx.com (fxembed, old embed)'],
     ['custom', 'custom…'],
   ];
-  const DEFAULTS = { domain: 'vxtwitter.com', custom: '', shareMenu: true, button: false, ctrlC: true, toast: true, photo: true };
+  const DEFAULTS = { domain: 'vxtwitter.com', custom: '', shareMenu: true, button: false, gif: true, ctrlC: true, toast: true, photo: true };
   const settings = { ...DEFAULTS, ...GM_getValue('settings', {}) };
   // a preset taken out of DOMAINS (service shut down) falls back to the default, also for users who picked it
   const checkDomain = () => { if (!DOMAINS.some(([value]) => value === settings.domain)) settings.domain = DEFAULTS.domain; };
@@ -54,6 +54,7 @@
     ['copy with', [
       ['shareMenu', 'share menu: copy link', 'switch', 'turns x\'s copy link into copy embed link'],
       ['button', 'copy button next to share', 'switch'],
+      ['gif', 'star on gifs', 'switch', 'copies the bare gif for discord, ready for its gif favourites'],
       ['ctrlC', 'ctrl + c on a focused post', 'switch', 'select a post with j / k or a click, nothing selected'],
       ['toast', 'show a message after copying', 'switch'],
     ]],
@@ -395,13 +396,13 @@
   }
 
   // ── copy + toast ─────────────────────────────────────────────────────────
-  async function copy(post) {
-    if (!post) return false;
-    const link = embedLink(post);
+  const copy = async (post) => !!post && copyLink(embedLink(post), domain());
+
+  async function copyLink(link, name) {
     try {
       if (typeof GM_setClipboard === 'function') GM_setClipboard(link, 'text');
       else await navigator.clipboard.writeText(link);
-      toast(`Copied ${domain()} link`);
+      toast(`Copied ${name} link`);
       return true;
     } catch (err) {
       console.error('[xembed] copy failed', err);
@@ -515,27 +516,27 @@
   // old layout: data-testid; x-web: data-engagement-action (see insin/control-panel-for-twitter "xweb:" commits)
   const LIKE_SELECTOR = '[data-testid="like"], [data-testid="unlike"], [data-engagement-action="like"]';
   const ICONS = {
-    idle: [null, 'M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2'],
+    embed: ['Copy embed link', 'M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2'],
+    gif: ['Copy GIF link', 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z'],
     done: ['Copied', 'M5 12.5l4.5 4.5L19 7'],
     fail: ['Copy failed', 'M7 7l10 10M17 7 7 17'],
   };
 
   function setState(btn, state) {
-    const [fixed, d] = ICONS[state];
-    const label = fixed ?? 'Copy embed link';
+    const [label, d] = ICONS[state === 'idle' ? btn.xembedIdle : state];
     btn.dataset.state = state;
     btn.title = label;
     btn.setAttribute('aria-label', label);
     btn.querySelector('path').setAttribute('d', d);
   }
 
-  function createButton() {
+  function createButton(className, idle, copyFrom) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
     svg.append(document.createElementNS(ns, 'path'));
-    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'xembed-btn' });
+    const btn = Object.assign(document.createElement('button'), { type: 'button', className, xembedIdle: idle, xembedCopy: copyFrom });
     btn.append(svg);
     btn.addEventListener('click', onButton);
     setState(btn, 'idle');
@@ -546,7 +547,7 @@
     e.preventDefault();
     e.stopPropagation();
     const btn = e.currentTarget;
-    const ok = await copy(postAt(btn));
+    const ok = await btn.xembedCopy(btn);
     setState(btn, ok ? 'done' : 'fail');
     clearTimeout(btn.xembedTimer);
     btn.xembedTimer = setTimeout(() => setState(btn, 'idle'), 2000);
@@ -582,13 +583,64 @@
     const share = [...bar.querySelectorAll('button, [role="button"]')].find(isShare);
     if (!share || !postAt(share)) return btn?.remove();
     if (!btn) {
-      btn = createButton();
+      btn = createButton('xembed-btn', 'embed', (el) => copy(postAt(el)));
       // shared order after share: download (xsave), copy embed (xembed), open image (twOpenOriginalImage)
       let slot = [...bar.children].find((c) => c.contains(share));
       while (slot?.nextElementSibling?.matches('.xsave-btn, .xt-save-btn')) slot = slot.nextElementSibling;
       slot ? slot.after(btn) : bar.append(btn);
     }
     if (!('styled' in btn.dataset)) unstyled.push([btn, share]);
+  }
+
+  // ── gif star ─────────────────────────────────────────────────────────────
+  // copies the picture link of vxtwitter's gif embed, the one discord's own star saves: pasted, it shows the bare gif
+  // with a star. it doesn't follow the embed domain: only vxtwitter turns x's mp4 into an avif under a fixed address
+  const GIF_MEDIA = 'video[src*="/tweet_video/"], video[poster*="/tweet_video_thumb/"], [data-testid="videoPlayer"] img[src*="/tweet_video_thumb/"]';
+
+  /** x's id of the gif a player shows, undefined when it shows something else */
+  function gifIn(player) {
+    const media = player.querySelector(GIF_MEDIA);
+    return media && /\/tweet_video(?:_thumb)?\/([\w-]+)/.exec(`${media.getAttribute('src')} ${media.poster}`)?.[1];
+  }
+
+  async function copyGif(btn) {
+    const id = gifIn(btn.xembedPlayer);
+    return !!id && copyLink(`https://gifconvert.vxtwitter.com/tweet_video/${id}.avif?name=orig`, 'GIF');
+  }
+
+  const isGifBadge = (el) => el?.textContent.trim() === 'GIF';
+
+  /** the box of x's "GIF" badge: the text itself on x-web, a box around it on the old layout */
+  function gifBadge(player) {
+    // most scans have nothing to do here: don't walk a player that shows no badge (yet)
+    if (!player.textContent.includes('GIF')) return;
+    const text = [...player.querySelectorAll('div, span')].find((el) => !el.firstElementChild && isGifBadge(el));
+    for (let el = text; el && el !== player; el = el.parentElement) {
+      const look = getComputedStyle(el);
+      if (look.backgroundColor !== 'rgba(0, 0, 0, 0)') return { el, size: el.offsetHeight, background: look.backgroundColor, radius: look.borderRadius, corners: look.cornerShape };
+    }
+  }
+
+  function processGifs() {
+    // x reuses players and redraws badges: a star without its gif or badge goes, and comes back below when there is one
+    for (const btn of document.querySelectorAll('.xembed-gif')) {
+      if (!settings.gif || !gifIn(btn.xembedPlayer) || !isGifBadge(btn.previousElementSibling)) btn.remove();
+    }
+    if (!settings.gif) return;
+    // x-web: the player is the video's parent
+    const players = new Set([...document.querySelectorAll(GIF_MEDIA)].map((el) => el.closest('[data-testid="videoPlayer"]') || el.parentElement));
+    // all measured first, then added, like the copy buttons
+    const badges = [...players].filter((player) => !player.querySelector('.xembed-gif')).map((player) => [player, gifBadge(player)]);
+    for (const [player, badge] of badges) {
+      if (!badge) continue;
+      const btn = createButton('xembed-gif', 'gif', copyGif);
+      btn.xembedPlayer = player;
+      if (badge.size) btn.style.setProperty('--xembed-box', `${badge.size}px`);
+      btn.style.setProperty('--xembed-radius', badge.radius);
+      if (badge.corners) btn.style.setProperty('--xembed-corners', badge.corners);
+      btn.style.setProperty('--xembed-bg', badge.background);
+      badge.el.after(btn);
+    }
   }
 
   // ── ctrl + c on a focused post ───────────────────────────────────────────
@@ -637,6 +689,7 @@
     }
     for (const bar of bars) processBar(bar);
     matchNative();
+    processGifs();
   }
 
   new MutationObserver(queueScan).observe(document, { childList: true, subtree: true, characterData: true });
@@ -649,8 +702,14 @@
     .xembed-btn:hover, .xembed-btn:focus-visible { color: rgb(29, 155, 240); background-color: rgba(29, 155, 240, .1); }
     .xembed-btn svg { width: var(--xembed-size, 18.75px); height: var(--xembed-size, 18.75px); fill: none; stroke: currentColor;
       stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .xembed-btn[data-state="done"] { color: rgb(0, 186, 124); }
-    .xembed-btn[data-state="fail"] { color: rgb(244, 33, 46); }
+    .xembed-gif { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none;
+      width: var(--xembed-box, 24px); height: var(--xembed-box, 24px); border-radius: var(--xembed-radius, 4px); corner-shape: var(--xembed-corners, round);
+      background: var(--xembed-bg, rgba(0, 0, 0, .8)); color: #fff; cursor: pointer; pointer-events: auto; transition: color .2s; }
+    .xembed-gif:hover, .xembed-gif:focus-visible { color: rgb(255, 212, 0); }
+    .xembed-gif:focus-visible { outline: 2px solid currentColor; }
+    .xembed-gif svg { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+    .xembed-btn[data-state="done"], .xembed-gif[data-state="done"] { color: rgb(0, 186, 124); }
+    .xembed-btn[data-state="fail"], .xembed-gif[data-state="fail"] { color: rgb(244, 33, 46); }
     .xembed-toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 2147483647; pointer-events: none;
       padding: 12px 16px; border-radius: 4px; background: var(--x-fg-brand, rgb(29, 155, 240)); color: #fff;
       font: 15px/20px var(--x-font-sans, TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
