@@ -1,6 +1,6 @@
 # how it works
 
-xembed copies `https://<domain>/<user>/status/<id>[/photo/<n>]` in three ways. all three find the post the same way.
+xembed copies `https://<domain>/<user>/status/<id>[/photo/<n>]` in three ways. all three find the post the same way. gifs also get a [star](#star-on-gifs) for the bare gif.
 
 ## which post
 
@@ -25,6 +25,15 @@ a capture-phase `keydown` for `ctrl/cmd + c` (no shift / alt) copies when the fo
 
 off by default. one per action bar (found from the like button, `[data-testid=like|unlike]` or `[data-engagement-action=like]`: its `[role=group]` inside the same post, or on x-web its parent, because x sets the role there only once the post has a reply, repost or like), inserted after the share button's slot and after xsave's (or xtweaks') download button when that sits there, so the row reads share, download, copy embed. icon size, hit area and colour are copied from x's share icon. states: idle → done (green check) / fail (red x), back to idle after 2 s.
 
+## star on gifs
+
+on by default: it only shows on gifs. the star copies `https://gifconvert.vxtwitter.com/tweet_video/<id>.avif?name=orig`, the picture in vxtwitter's gif embed and what discord's own star saves. pasted, discord shows the bare gif with a star of its own. the address needs no request: `<id>` is in x's `video.twimg.com/tweet_video/<id>.mp4` or, before the video loads, in the poster `pbs.twimg.com/tweet_video_thumb/<id>`.
+
+- it doesn't follow the embed domain. fxembed has its own converter (`gif.fxtwitter.com`), but the same gif was 908 kb there as `.gif` and 508 kb as `.webp`, against 60 kb as `.avif` (23 dec 2026).
+- player: x-web: the video's parent; old layout: `[data-testid=videoPlayer]`. the star goes right after the box of the `GIF` badge, before x's alt button, and takes its height, colour and corners.
+- the id is read on click, because x reuses players for other gifs. a star whose player shows no gif any more, or whose badge was redrawn, is removed and added again where it belongs.
+- checked on x.com on 23 dec 2026 (new layout: post, profile, a post with photo, video and gif). the old layout's markup comes from public userscripts and isn't checked live.
+
 ## page changes
 
-one `MutationObserver` on `document` batches rescans with `requestAnimationFrame`: new menus get relabelled, new action bars get the button. a second copy of the script (installed twice) sets nothing up: the first copy marks the page window.
+one `MutationObserver` on `document` batches rescans with `requestAnimationFrame`: new menus get relabelled, new action bars get the button, new gifs the star. a second copy of the script (installed twice) sets nothing up: the first copy marks the page window.

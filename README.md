@@ -16,6 +16,7 @@
 - **any embed domain:** vxtwitter.com (default), fixupx.com, o.fixupx.com, or your own (e.g. `g.fixupx.com` for a gallery embed, `d.fixupx.com` for the bare media)
 - **ctrl + c on a post:** select a post with <kbd>j</kbd> / <kbd>k</kbd> or a click, nothing highlighted, press <kbd>ctrl</kbd> + <kbd>c</kbd> (<kbd>cmd</kbd> + <kbd>c</kbd> on mac)
 - **photos and quotes:** copying from the fullscreen photo view links that photo (`/photo/2`, optional); a post that quotes another copies the outer post
+- **gifs without the post:** the star next to x's gif badge copies the bare gif; paste it into discord and star it there for your gif favourites
 - **optional copy button** next to share, matching x's own icons, and a short message after copying that says which domain was used (can be turned off)
 - **works on the new x layout (x-web) and the old one**, light and dark
 
@@ -32,6 +33,7 @@
 | share a post to discord | share → **copy embed link**, then paste |
 | copy without opening a menu | select a post (<kbd>j</kbd> / <kbd>k</kbd> or a click) and press <kbd>ctrl</kbd> + <kbd>c</kbd> |
 | link one photo of a post | open the photo, press <kbd>ctrl</kbd> + <kbd>c</kbd> |
+| share or favourite only the gif | click the star next to the gif badge, paste it into discord |
 | use another embed domain, or a copy button | **scripts** in x's more menu (or the userscript manager menu → **settings**) |
 
 how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
@@ -58,6 +60,7 @@ settings: **scripts** in x's more menu, right above settings and privacy (or the
 | keep the photo number | on | from the photo viewer, link `/photo/n` so discord shows that photo |
 | share menu: copy link | on | turns x's copy link into copy embed link |
 | copy button next to share | off | one extra button in every post's action bar |
+| star on gifs | on | a star next to x's gif badge that copies the bare gif (`gifconvert.vxtwitter.com/….avif`) instead of the post. always from vxtwitter, whatever the embed domain |
 | ctrl + c on a focused post | on | copies the focused post's embed link when no text is selected |
 | show a message after copying | on | the toast |
 
