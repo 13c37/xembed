@@ -19,7 +19,7 @@
 
 ### usage
 - share → **copy embed link** on any post, then paste
-- settings: userscript manager menu → **settings**
+- settings: **scripts** in x's more menu (or the userscript manager menu → **settings**)
 
 ### related
 [xsave](https://greasyfork.org/en/scripts/610085-xsave): download photos, videos and gifs in original quality. [twOpenOriginalImage](https://greasyfork.org/en/scripts/606352): open all photos of a post in original size. their settings panels close each other. all three in one script, with a switch each: [xtweaks](https://greasyfork.org/en/scripts/610378-xtweaks).

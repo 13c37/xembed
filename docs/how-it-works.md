@@ -23,7 +23,7 @@ a capture-phase `keydown` for `ctrl/cmd + c` (no shift / alt) copies when the fo
 
 ## copy button
 
-off by default. one per action bar (found from the like button, `[data-testid=like|unlike]` or `[data-engagement-action=like]`: its `[role=group]` inside the same post, or on x-web its parent, because x sets the role there only once the post has a reply, repost or like), inserted right after the share button's slot so xsave's button stays last. icon size, hit area and colour are copied from x's share icon. states: idle → done (green check) / fail (red x), back to idle after 2 s.
+off by default. one per action bar (found from the like button, `[data-testid=like|unlike]` or `[data-engagement-action=like]`: its `[role=group]` inside the same post, or on x-web its parent, because x sets the role there only once the post has a reply, repost or like), inserted after the share button's slot and after xsave's (or xtweaks') download button when that sits there, so the row reads share, download, copy embed. icon size, hit area and colour are copied from x's share icon. states: idle → done (green check) / fail (red x), back to idle after 2 s.
 
 ## page changes
 
