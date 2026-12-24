@@ -1,6 +1,6 @@
 # xembed
 
-**copy x (twitter) links that actually show the post in discord, telegram and co.** x's **copy link** gives you `https://vxtwitter.com/user/status/123` instead of `https://x.com/user/status/123?s=46&t=…`.
+**copy x (twitter) links that show the post in discord, telegram and co.** x's **copy link** gives you `https://vxtwitter.com/user/status/123` instead of `https://x.com/user/status/123?s=46&t=…`.
 
 [![greasy fork version](https://img.shields.io/greasyfork/v/610190?label=greasy%20fork)](https://greasyfork.org/en/scripts/610190-xembed)
 [![greasy fork installs](https://img.shields.io/greasyfork/dt/610190?label=installs)](https://greasyfork.org/en/scripts/610190-xembed)
@@ -85,7 +85,7 @@ latest changes are on the [releases page](https://github.com/13c37/xembed/releas
 
 ## credits · license
 
-- **13c37** — author
+- **13c37**: author
 - feature set inspired by the [twitembed](https://chromewebstore.google.com/detail/twitembed/iadammlbhfcjhbmeeeegdhljoojdhfea) and [vx twitter](https://addons.mozilla.org/en-US/firefox/addon/vx-twitter/) browser extensions (no code taken)
 - the embeds themselves are made by [fxembed](https://github.com/FxEmbed/FxEmbed) and [bettertwitfix](https://github.com/dylanpdx/BetterTwitFix)
 
