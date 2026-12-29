@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.17
+// @version      1.0.18
 // @description  copy x (twitter) links that embed in discord and telegram · old and new layout
 // @author       13c37
 // @license      MIT
@@ -24,49 +24,60 @@
 // @noframes
 // ==/UserScript==
 
+// built from src/ in github.com/13c37/xtweaks by build.js, edit the sources there
+
 (() => {
   'use strict';
 
-  // a second copy (installed twice, or in two managers) would add a second button and copy twice
+  const APP = { name: 'xembed', single: true,
+    icon: 'M1 12a7 7 0 0 1 7-7h2v2H8a5 5 0 1 0 0 10h2v2H8a7 7 0 0 1-7-7m20 0a5 5 0 0 0-5-5h-2V5h2a7 7 0 1 1 0 14h-2v-2h2a5 5 0 0 0 5-5m-4-1v2H7v-2z' };
+
+  // ── core: modules, settings, settings panel, toast ─────────────────────────
+  // APP (written by build.js) says which script this is: xtweaks with every module, or a single script with one.
+  // every tweak is a module (src/modules/*.js) that registers itself with defineModule().
+  // the core loads each module's settings, starts the switched-on ones (each on its own, so one
+  // broken module can't take the others down) and builds one settings panel for all of them.
+
+  // a second copy (installed twice, or in two managers) would run every tweak twice
   // (a flag on the page's window: at document-start there is no <html> element yet)
-  if (unsafeWindow.xembedLoaded) return;
-  unsafeWindow.xembedLoaded = true;
+  if (unsafeWindow[`${APP.name}Loaded`]) return;
+  unsafeWindow[`${APP.name}Loaded`] = true;
 
-  // ── settings ─────────────────────────────────────────────────────────────
-  const DOMAINS = [
-    ['vxtwitter.com', 'vxtwitter.com'],
-    ['fixupx.com', 'fixupx.com (fxembed)'],
-    ['o.fixupx.com', 'o.fixupx.com (fxembed, old embed)'],
-    ['custom', 'custom…'],
-  ];
-  const DEFAULTS = { domain: 'vxtwitter.com', custom: '', shareMenu: true, button: false, gif: true, ctrlC: true, toast: true, photo: true };
-  const settings = { ...DEFAULTS, ...GM_getValue('settings', {}) };
-  // a preset taken out of DOMAINS (service shut down) falls back to the default, also for users who picked it
-  const checkDomain = () => { if (!DOMAINS.some(([value]) => value === settings.domain)) settings.domain = DEFAULTS.domain; };
-  checkDomain();
-  /** [section, [[key, label, control, hint?]]]; control: 'switch' | 'text' | [[value, text]] */
-  const FIELDS = [
-    ['link', [
-      ['domain', 'embed domain', DOMAINS],
-      ['custom', 'custom domain', 'text', 'used when embed domain is custom, e.g. g.fixupx.com (gallery) or d.fixupx.com (media only)'],
-      ['photo', 'keep the photo number', 'switch', 'from the photo viewer, link /photo/2 instead of the whole post'],
-    ]],
-    ['copy with', [
-      ['shareMenu', 'share menu: copy link', 'switch', 'turns x\'s copy link into copy embed link'],
-      ['button', 'copy button next to share', 'switch'],
-      ['gif', 'star on gifs', 'switch', 'copies the bare gif for discord, ready for its gif favourites'],
-      ['ctrlC', 'ctrl + c on a focused post', 'switch', 'select a post with j / k or a click, nothing selected'],
-      ['toast', 'show a message after copying', 'switch'],
-    ]],
-  ];
+  const LOG = `[${APP.name}]`;
+  const IMAGE_PAGE = location.hostname === 'pbs.twimg.com';
 
-  /** "fixupx.com" from "https://FixupX.com/foo"; '' if it doesn't look like a host name */
-  function cleanDomain(value) {
-    const host = String(value || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').split(/[/?#]/)[0];
-    return /^[a-z\d-]+(\.[a-z\d-]+)+$/.test(host) ? host : '';
-  }
+  /**
+   * @typedef {object} Module
+   * @property {string} id         storage key and css prefix (`xembed-<id>-…`), never renamed
+   * @property {string} name       switch label in the panel
+   * @property {string} [hint]     one line under the switch
+   * @property {object} defaults   the module's settings
+   * @property {Array} fields      [[section, [[key, label, control, hint?]]]]; control: 'switch' | 'text' | 'text:<placeholder>' | [[value, text]]
+   * @property {(settings: object) => void} [load]   fixes stored values after loading (e.g. a removed preset)
+   * @property {(key: string, value: any) => any} [clean]  cleans a form value before it is saved
+   * @property {(inputs: object) => void} [sync]     enables / disables fields that depend on others
+   * @property {(key: string, input: HTMLElement) => HTMLElement | void} [helper]  extra controls under a field's row
+   * @property {(settings: object) => ({ refresh?: () => void, spots?: () => Spot[] } | void)} start  runs once, if
+   *   switched on; without refresh, changed settings apply after reloading x. spots: see watchSpots()
+   * @property {() => boolean} [startsOff]  asked once, before a switch is stored for it: true switches the tweak off (a
+   *   setting that became a tweak of its own keeps the user's choice)
+   * @property {boolean} [imagePages]  also runs on photo pages (pbs.twimg.com/media/…)
+   */
+  /**
+   * something a module must find on x's pages to work
+   * @typedef {[message: string, place: string, found: () => boolean | null]} Spot  place: selector of what has the spot in it;
+   *   found: null when this page can't tell
+   */
+  /** @type {Module[]} */
+  const MODULES = [];
+  const defineModule = (mod) => MODULES.push(mod);
 
-  const domain = () => (settings.domain === 'custom' ? cleanDomain(settings.custom) : settings.domain) || DEFAULTS.domain;
+  const enabled = GM_getValue('modules', {});
+  const isOn = (mod) => APP.single || enabled[mod.id] !== false; // a single script has no module switch
+  // single scripts keep the key they had before they were built from here: users' settings live under it
+  const storageKey = (mod) => (APP.single ? 'settings' : mod.id);
+  const store = {};
+  const running = {};
 
   function h(tag, props, ...children) {
     const el = Object.assign(document.createElement(tag), props);
@@ -81,7 +92,68 @@
     return r + g + b < 384;
   }
 
-  // shared with the author's other userscripts (xsave, twOpenOriginalImage): opening one settings panel closes the others
+  let toastTimer;
+  function toast(text) {
+    let el = document.querySelector('.xembed-toast');
+    if (!el) document.body.append((el = h('div', { className: 'xembed-toast', role: 'status' })));
+    el.textContent = text;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.remove(), 2500);
+  }
+
+  function startModules() {
+    for (const mod of MODULES) {
+      store[mod.id] = { ...mod.defaults, ...GM_getValue(storageKey(mod), {}) };
+      if (IMAGE_PAGE && !mod.imagePages) continue;
+      try {
+        if (!APP.single && enabled[mod.id] === undefined && mod.startsOff?.()) {
+          enabled[mod.id] = false;
+          GM_setValue('modules', { ...enabled });
+        }
+        mod.load?.(store[mod.id]);
+        if (isOn(mod)) running[mod.id] = mod.start(store[mod.id]) || {};
+      } catch (err) {
+        console.error(LOG, `${mod.id} failed to start`, err);
+      }
+    }
+  }
+
+  // ── self-check ──────────────────────────────────────────────────────────
+  // x changes its pages without notice, and a module that no longer finds its spot just does nothing. so every few seconds
+  // the core looks for each module's spots and writes one line to the console when one is missing although its places are
+  // there. only on the home feed and on post pages: other pages have posts without photos, buttons or rows of their own.
+  // it only reads the page: nothing is sent, and the line holds nothing about the posts.
+  function watchSpots() {
+    const PAGES = /^\/(?:home|\w{1,20}\/status\/\d+)\/?$/;
+    const EVERY = 5000; // ms
+    const PLACES = 3; // so many places without the spot on the page …
+    const TIMES = 3; // … on so many looks in a row: a page still loading is not a changed page
+    const misses = new Map();
+    const settled = new Set(); // found or reported: done until the next page load
+    setInterval(() => {
+      if (document.hidden) return;
+      for (const mod of MODULES) {
+        for (const [message, place, found] of running[mod.id]?.spots?.() || []) {
+          const key = `${mod.id}: ${message}`;
+          if (settled.has(key)) continue;
+          const there = PAGES.test(location.pathname) && document.querySelectorAll(place).length >= PLACES ? found() : null;
+          if (there === null) misses.delete(key);
+          else if (there) settled.add(key);
+          else {
+            misses.set(key, (misses.get(key) || 0) + 1);
+            if (misses.get(key) < TIMES) continue;
+            settled.add(key);
+            const layout = document.getElementById('react-root') ? 'old' : 'new';
+            console.warn(LOG, `${GM_info.script.version}: ${key} (${layout} layout). x may have changed its page`);
+          }
+        }
+      }
+    }, EVERY);
+  }
+
+  // ── settings panel ───────────────────────────────────────────────────────
+  // shared with the author's standalone userscripts (xembed, xsave, twOpenOriginalImage): opening one settings
+  // panel closes the others. the name is a contract between all of them.
   const PANEL_EVENT = '13c37:settings-open';
   let announcing = false;
 
@@ -90,29 +162,76 @@
     announcing = true;
     document.dispatchEvent(new CustomEvent(PANEL_EVENT));
     announcing = false;
+
+    /** inputs[module id] = { '': module switch, [key]: field } */
     const inputs = {};
-    const row = ([key, label, control, hint]) => {
-      const input = control === 'switch' ? h('input', { type: 'checkbox', role: 'switch', className: 'xembed-switch' })
-        : control === 'text' ? h('input', { type: 'text', placeholder: 'd.fixupx.com', spellcheck: false })
-        : h('select', {}, ...control.map(([value, text]) => h('option', { value, textContent: text })));
-      inputs[key] = input;
-      return h('label', { className: 'xembed-row' }, h('span', { textContent: label }, hint && h('small', { textContent: hint })), input);
+    const control = (id, key, kind) => {
+      const input = kind === 'switch' ? h('input', { type: 'checkbox', role: 'switch', className: 'xembed-switch' })
+        : typeof kind === 'string' ? h('input', { type: 'text', spellcheck: false, placeholder: kind.slice(5) })
+        : h('select', {}, ...kind.map(([value, text]) => h('option', { value, textContent: text })));
+      input.dataset.key = key ? `${id}.${key}` : id;
+      (inputs[id] ||= {})[key] = input;
+      return input;
     };
-    // the custom domain only counts when "custom…" is picked
-    const syncCustom = () => { inputs.custom.disabled = inputs.domain.value !== 'custom'; };
-    const fill = (values) => {
-      for (const [key, input] of Object.entries(inputs)) input[input.type === 'checkbox' ? 'checked' : 'value'] = values[key];
-      syncCustom();
+    const row = (input, label, hint, className = 'xembed-row') =>
+      h('label', { className }, h('span', { textContent: label }, hint && h('small', { textContent: hint })), input);
+    const section = (mod) => h('section', { className: 'xembed-module' },
+      !APP.single && row(control(mod.id, '', 'switch'), mod.name, mod.hint, 'xembed-row xembed-head'),
+      ...mod.fields.map(([title, rows]) => h('div', { className: 'xembed-fields' },
+        h('h3', { textContent: title }),
+        ...rows.map(([key, label, kind, hint]) => {
+          const input = control(mod.id, key, kind);
+          const more = mod.helper?.(key, input);
+          return more ? h('div', { className: 'xembed-field' }, row(input, label, hint), more) : row(input, label, hint);
+        }))));
+
+    const value = (input) => (input.type === 'checkbox' ? input.checked : input.value);
+    const sync = () => {
+      for (const mod of MODULES) {
+        const { '': on = { checked: true }, ...fields } = inputs[mod.id];
+        for (const input of Object.values(fields)) input.disabled = !on.checked;
+        if (on.checked) mod.sync?.(fields);
+      }
     };
-    // changes save as they are made (switches act at once); see 13c37/xtweaks docs/settings-panel.md
+    const fill = (values, modules) => {
+      for (const mod of MODULES) {
+        for (const [key, input] of Object.entries(inputs[mod.id])) {
+          input[input.type === 'checkbox' ? 'checked' : 'value'] = key ? values(mod)[key] : modules(mod);
+          if (input.type === 'text') input.dispatchEvent(new Event('input'));
+        }
+      }
+      sync();
+    };
+    // changes save as they are made (switches act at once, see docs/settings-panel.md); a reload hint waits for close
+    const onAtOpen = Object.fromEntries(MODULES.map((mod) => [mod.id, isOn(mod)]));
+    let apply = false;
+    const applied = (mod) => {
+      if (running[mod.id]?.refresh) running[mod.id].refresh();
+      else if (running[mod.id]) apply = true;
+    };
+    // another tab may have saved since this page loaded: take its values over first, or the next change here would undo them
+    Object.assign(enabled, GM_getValue('modules', {}));
+    for (const mod of MODULES) {
+      const settings = store[mod.id];
+      const before = JSON.stringify(settings);
+      Object.assign(settings, mod.defaults, GM_getValue(storageKey(mod), {}));
+      mod.load?.(settings);
+      if (JSON.stringify(settings) !== before) applied(mod);
+    }
     let filling = true;
     const save = () => {
       if (filling) return;
-      for (const [key, input] of Object.entries(inputs)) {
-        settings[key] = input.type === 'checkbox' ? input.checked : key === 'custom' ? cleanDomain(input.value) : input.value;
+      for (const mod of MODULES) {
+        const { '': on, ...fields } = inputs[mod.id];
+        const settings = store[mod.id];
+        const before = JSON.stringify(settings);
+        for (const [key, input] of Object.entries(fields)) settings[key] = mod.clean ? mod.clean(key, value(input)) : value(input);
+        if (on) enabled[mod.id] = on.checked;
+        if (JSON.stringify(settings) === before) continue;
+        GM_setValue(storageKey(mod), { ...settings });
+        applied(mod);
       }
-      GM_setValue('settings', { ...settings });
-      queueScan();
+      if (!APP.single) GM_setValue('modules', { ...enabled });
     };
     const close = () => {
       overlay.remove();
@@ -120,6 +239,8 @@
       clearTimeout(resetTimer);
       document.removeEventListener('keydown', onKey, true);
       document.removeEventListener(PANEL_EVENT, onOtherPanel);
+      if (MODULES.some((mod) => isOn(mod) !== onAtOpen[mod.id])) toast('Reload x to switch tweaks on or off');
+      else if (apply) toast('Reload x to apply the changes');
     };
     const onOtherPanel = () => announcing || close();
     // keep tab inside the dialog
@@ -148,7 +269,7 @@
       clearTimeout(resetTimer);
       reset.textContent = resetLabel;
       filling = true;
-      fill(DEFAULTS);
+      fill((mod) => mod.defaults, () => true);
       filling = false;
       save();
     } });
@@ -156,27 +277,22 @@
 
     const panel = h('div', { className: `xembed-panel${isDark() ? ' xembed-dark' : ''}`, role: 'dialog', ariaModal: 'true', tabIndex: -1 },
       h('header', {},
-        h('h2', { id: 'xembed-title' }, link('https://github.com/13c37/xembed', 'xembed', 'xembed on github'),
+        h('h2', { id: 'xembed-title' }, link(`https://github.com/13c37/${APP.name}`, APP.name, `${APP.name} on github`),
           h('span', { className: 'xembed-version', textContent: `v${GM_info.script.version}` })),
         h('button', { type: 'button', className: 'xembed-x', ariaLabel: 'close', title: 'close', onclick: close })),
-      h('main', {}, ...FIELDS.map(([title, rows]) => h('section', {}, h('h3', { textContent: title }), ...rows.map(row)))),
+      h('main', {}, ...MODULES.map(section)),
       h('footer', {},
         reset,
         h('span', { className: 'xembed-by' }, 'maintained by ', link('https://github.com/13c37', '13c37', '13c37 on github'))));
     panel.setAttribute('aria-labelledby', 'xembed-title');
     const overlay = h('div', { className: 'xembed-overlay', onclick: (e) => { if (e.target === overlay) close(); } }, panel);
-    inputs.domain.addEventListener('change', syncCustom);
     // follow x's theme while the panel is open: new x sets <html data-theme>, old x the body background
     const theme = new MutationObserver(() => panel.classList.toggle('xembed-dark', isDark()));
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     theme.observe(document.body, { attributes: true, attributeFilter: ['style'] });
-    overlay.addEventListener('change', save);
+    overlay.addEventListener('change', () => (sync(), save()));
     overlay.addEventListener('input', save);
-    // another tab may have saved since this page loaded: take its values over first, or the next change here would undo them
-    Object.assign(settings, DEFAULTS, GM_getValue('settings', {}));
-    checkDomain();
-    queueScan();
-    fill(settings);
+    fill((mod) => store[mod.id], isOn);
     filling = false;
     document.addEventListener('keydown', onKey, true);
     document.addEventListener(PANEL_EVENT, onOtherPanel);
@@ -185,7 +301,7 @@
   }
 
   // ── settings entry in x's More menu ──────────────────────────────────────
-  // one "Scripts" row above "Settings and privacy" for all of the author's x scripts (xtweaks docs/x-ui-rules.md, rule 10): a
+  // one "Scripts" row above "Settings and privacy" for all of the author's x scripts (docs/x-ui-rules.md, rule 10): a
   // copy of x's settings row, so it looks like x's own. a click closes x's menu and asks every script for its row
   // (13c37:settings-menu); each one that runs adds a button that opens its panel. one script: its panel opens at once.
   // the attribute names and the event are a contract between all of them; whichever script comes first adds the entry.
@@ -357,360 +473,7 @@
     else document.addEventListener('DOMContentLoaded', watch, { once: true });
   }
 
-  GM_registerMenuCommand('settings', openSettings);
-  navSettings('xembed', 'M1 12a7 7 0 0 1 7-7h2v2H8a5 5 0 1 0 0 10h2v2H8a7 7 0 0 1-7-7m20 0a5 5 0 0 0-5-5h-2V5h2a7 7 0 1 1 0 14h-2v-2h2a5 5 0 0 0 5-5m-4-1v2H7v-2z', openSettings);
-
-  // ── which post ───────────────────────────────────────────────────────────
-  const STATUS = /^\/(\w{1,20})\/status\/(\d+)(?:\/(photo|video)\/(\d+))?/;
-  // quoted posts: x-web frames them as their own article, the old layout as a [role=link] box without a status link
-  // (x-web's post wrapper is a [role=link] too, but it has data-href)
-  const QUOTE = '[data-slot="embedded-tweet-frame"], article div[role="link"]:not([data-href])';
-
-  function parse(path) {
-    const m = STATUS.exec(path || '');
-    return m && { user: m[1], id: m[2], photo: m[3] === 'photo' ? Number(m[4]) : 0 };
-  }
-
-  /** the post an article shows: x-web's [data-href] wrapper, else its own status link, else the page url */
-  function postOf(article) {
-    const wrapper = article?.closest('[data-href]');
-    if (wrapper && !wrapper.closest(QUOTE)) {
-      const post = parse(wrapper.getAttribute('data-href'));
-      if (post) return { ...post, photo: 0 };
-    }
-    if (article) {
-      const own = [...article.querySelectorAll('a[href*="/status/"]')]
-        .filter((a) => a.closest('article') === article && !a.parentElement.closest(QUOTE));
-      const link = own.find((a) => a.querySelector('time')) || own[0];
-      const post = link && parse(new URL(link.href, location.href).pathname);
-      if (post) return { ...post, photo: 0 };
-    }
-    return parse(location.pathname);
-  }
-
-  /** the post behind a control: its article or x-web wrapper, else the page url (x's photo / video viewer) */
-  const postAt = (el) => postOf(el.closest('article, [data-href]'));
-
-  function embedLink(post) {
-    const photo = settings.photo && post.photo ? `/photo/${post.photo}` : '';
-    return `https://${domain()}/${post.user}/status/${post.id}${photo}`;
-  }
-
-  // ── copy + toast ─────────────────────────────────────────────────────────
-  const copy = async (post) => !!post && copyLink(embedLink(post), domain());
-
-  async function copyLink(link, name) {
-    try {
-      if (typeof GM_setClipboard === 'function') GM_setClipboard(link, 'text');
-      else await navigator.clipboard.writeText(link);
-      toast(`Copied ${name} link`);
-      return true;
-    } catch (err) {
-      console.error('[xembed] copy failed', err);
-      toast('Copy failed');
-      return false;
-    }
-  }
-
-  let toastTimer;
-  function toast(text) {
-    if (!settings.toast) return;
-    let el = document.querySelector('.xembed-toast');
-    if (!el) document.body.append((el = h('div', { className: 'xembed-toast', role: 'status' })));
-    el.textContent = text;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.remove(), 2500);
-  }
-
-  // ── share menu ───────────────────────────────────────────────────────────
-  // x-web: [data-engagement-action=share], the menu's aria-labelledby points at it, "copy link" has icon-link.
-  // old layout: the share button is the bar's menu button that isn't the repost one; its menu isn't linked to it.
-  function isShare(el) {
-    if (!el) return false;
-    if (el.matches('[data-engagement-action="share"], [data-testid="share"]')) return true;
-    return el.matches('[role="group"] button[aria-haspopup="menu"]') && !el.closest('[data-engagement-action]')
-      && !/retweet|caret/i.test(el.dataset.testid || '');
-  }
-
-  let lastShare = null;
-  document.addEventListener('pointerdown', (e) => {
-    const btn = e.target.closest?.('button, [role="button"]');
-    if (isShare(btn)) lastShare = { el: btn, at: Date.now() };
-  }, true);
-  document.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && isShare(e.target.closest?.('button'))) lastShare = { el: e.target.closest('button'), at: Date.now() };
-  }, true);
-
-  const COPY_LINK = /^(copy link|link kopieren|copier le lien|copiar enlace|copiar link|copia link|link kopiëren|kopiuj link|リンクをコピー|링크 복사|复制链接|複製連結)/i;
-
-  function copyItem(menu) {
-    const items = [...menu.querySelectorAll('[role="menuitem"]')];
-    return items.find((i) => 'xembed' in i.dataset) || items.find((i) => i.querySelector('[data-icon="icon-link"]')) || items.find((i) => COPY_LINK.test(i.textContent.trim()));
-  }
-
-  function menuOwner(menu) {
-    const trigger = document.getElementById(menu.getAttribute('aria-labelledby') || '');
-    if (isShare(trigger)) return trigger;
-    if (!trigger && lastShare && Date.now() - lastShare.at < 3000 && lastShare.el.isConnected) return lastShare.el;
-  }
-
-  function processMenu(menu) {
-    const item = copyItem(menu);
-    const share = item && menuOwner(menu);
-    if (!share) return;
-    // no post behind this share (a profile's share): leave x's item alone
-    const post = postAt(share);
-    if (!post) return;
-    item.dataset.xembed = '';
-    item.xembedPost = post;
-    // relabel x's own text node, so react keeps owning it; done again if x re-renders it
-    const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() ? 1 : 3) });
-    const text = walker.nextNode();
-    if (text && text.nodeValue !== 'Copy embed link') text.nodeValue = 'Copy embed link';
-  }
-
-  function closeMenu(item) {
-    const menu = item.closest('[role="menu"]');
-    const esc = { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true };
-    (menu || document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', esc));
-  }
-
-  // x's own handler must not run: it would copy the x.com link and show its own message
-  function onItem(e) {
-    if (!settings.shareMenu) return;
-    const item = e.target.closest?.('[role="menuitem"][data-xembed]');
-    if (!item) return;
-    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (e.type === 'click' || e.type === 'keydown') {
-      copy(item.xembedPost);
-      closeMenu(item);
-    }
-  }
-  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'keydown']) window.addEventListener(type, onItem, true);
-
-  // fallback for menus the item lookup above doesn't know (other languages on the old layout, future markup):
-  // when x itself puts a bare post link on the clipboard, rewrite it on the way
-  const X_LINK = /^https:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com(\/\w{1,20}\/status\/\d+(?:\/(?:photo|video)\/\d+)?)\/?(?:\?[^\s#]*)?$/;
-  function rewrite(text) {
-    const m = settings.shareMenu && typeof text === 'string' && X_LINK.exec(text.trim());
-    const post = m && parse(m[1]);
-    if (!post) return text;
-    toast(`Copied ${domain()} link`);
-    return embedLink(post);
-  }
-  try {
-    const clipboard = unsafeWindow.navigator.clipboard;
-    const writeText = clipboard?.writeText;
-    if (writeText) {
-      const wrapped = function (text) { return writeText.call(clipboard, rewrite(text)); };
-      // firefox + a manager that runs scripts in an isolated world needs exportFunction
-      if (typeof exportFunction === 'function') exportFunction(wrapped, clipboard, { defineAs: 'writeText' });
-      else clipboard.writeText = wrapped;
-    }
-  } catch (err) {
-    console.warn('[xembed] clipboard fallback unavailable', err);
-  }
-
-  // ── copy button ──────────────────────────────────────────────────────────
-  // old layout: data-testid; x-web: data-engagement-action (see insin/control-panel-for-twitter "xweb:" commits)
-  const LIKE_SELECTOR = '[data-testid="like"], [data-testid="unlike"], [data-engagement-action="like"]';
-  const ICONS = {
-    embed: ['Copy embed link', 'M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2'],
-    gif: ['Copy GIF link', 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z'],
-    done: ['Copied', 'M5 12.5l4.5 4.5L19 7'],
-    fail: ['Copy failed', 'M7 7l10 10M17 7 7 17'],
-  };
-
-  function setState(btn, state) {
-    const [label, d] = ICONS[state === 'idle' ? btn.xembedIdle : state];
-    btn.dataset.state = state;
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
-    btn.querySelector('path').setAttribute('d', d);
-  }
-
-  function createButton(className, idle, copyFrom) {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.append(document.createElementNS(ns, 'path'));
-    const btn = Object.assign(document.createElement('button'), { type: 'button', className, xembedIdle: idle, xembedCopy: copyFrom });
-    btn.append(svg);
-    btn.addEventListener('click', onButton);
-    setState(btn, 'idle');
-    return btn;
-  }
-
-  async function onButton(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    const btn = e.currentTarget;
-    const ok = await btn.xembedCopy(btn);
-    setState(btn, ok ? 'done' : 'fail');
-    clearTimeout(btn.xembedTimer);
-    btn.xembedTimer = setTimeout(() => setState(btn, 'idle'), 2000);
-  }
-
-  // buttons waiting for the native look. scan() measures them all first, then styles them: reading layout between
-  // dom writes would force a fresh layout for every post
-  let unstyled = [];
-
-  /** copy icon size, hit area and colour from x's share icon */
-  function matchNative() {
-    const looks = unstyled.map(([, share]) => {
-      const icon = share.querySelector('svg');
-      const size = icon?.getBoundingClientRect().width;
-      if (!size) return null;
-      const box = share.getBoundingClientRect();
-      return { size, box: box.height > size ? box.height : 0, color: getComputedStyle(icon).color };
-    });
-    unstyled.forEach(([btn], i) => {
-      const look = looks[i];
-      if (!look) return;
-      btn.style.setProperty('--xembed-size', `${look.size}px`);
-      if (look.box) btn.style.setProperty('--xembed-box', `${look.box}px`);
-      btn.style.setProperty('--xembed-color', look.color);
-      btn.dataset.styled = '';
-    });
-    unstyled = [];
-  }
-
-  function processBar(bar) {
-    let btn = bar.querySelector(':scope > .xembed-btn');
-    if (!settings.button) return btn?.remove();
-    const share = [...bar.querySelectorAll('button, [role="button"]')].find(isShare);
-    if (!share || !postAt(share)) return btn?.remove();
-    if (!btn) {
-      btn = createButton('xembed-btn', 'embed', (el) => copy(postAt(el)));
-      // shared order after share: download (xsave), copy embed (xembed), open image (twOpenOriginalImage)
-      let slot = [...bar.children].find((c) => c.contains(share));
-      while (slot?.nextElementSibling?.matches('.xsave-btn, .xt-save-btn')) slot = slot.nextElementSibling;
-      slot ? slot.after(btn) : bar.append(btn);
-    }
-    if (!('styled' in btn.dataset)) unstyled.push([btn, share]);
-  }
-
-  // ── gif star ─────────────────────────────────────────────────────────────
-  // copies the picture link of vxtwitter's gif embed, the one discord's own star saves: pasted, it shows the bare gif
-  // with a star. it doesn't follow the embed domain: only vxtwitter turns x's mp4 into an avif under a fixed address
-  const GIF_MEDIA = 'video[src*="/tweet_video/"], video[poster*="/tweet_video_thumb/"], [data-testid="videoPlayer"] img[src*="/tweet_video_thumb/"]';
-
-  /** x's id of the gif a player shows, undefined when it shows something else */
-  function gifIn(player) {
-    const media = player.querySelector(GIF_MEDIA);
-    return media && /\/tweet_video(?:_thumb)?\/([\w-]+)/.exec(`${media.getAttribute('src')} ${media.poster}`)?.[1];
-  }
-
-  async function copyGif(btn) {
-    const id = gifIn(btn.xembedPlayer);
-    return !!id && copyLink(`https://gifconvert.vxtwitter.com/tweet_video/${id}.avif?name=orig`, 'GIF');
-  }
-
-  const isGifBadge = (el) => el?.textContent.trim() === 'GIF';
-
-  /** the box of x's "GIF" badge: the text itself on x-web, a box around it on the old layout */
-  function gifBadge(player) {
-    // most scans have nothing to do here: don't walk a player that shows no badge (yet)
-    if (!player.textContent.includes('GIF')) return;
-    const text = [...player.querySelectorAll('div, span')].find((el) => !el.firstElementChild && isGifBadge(el));
-    for (let el = text; el && el !== player; el = el.parentElement) {
-      const look = getComputedStyle(el);
-      if (look.backgroundColor !== 'rgba(0, 0, 0, 0)') return { el, size: el.offsetHeight, background: look.backgroundColor, radius: look.borderRadius, corners: look.cornerShape };
-    }
-  }
-
-  function processGifs() {
-    // x reuses players and redraws badges: a star without its gif or badge goes, and comes back below when there is one
-    for (const btn of document.querySelectorAll('.xembed-gif')) {
-      if (!settings.gif || !gifIn(btn.xembedPlayer) || !isGifBadge(btn.previousElementSibling)) btn.remove();
-    }
-    if (!settings.gif) return;
-    // x-web: the player is the video's parent
-    const players = new Set([...document.querySelectorAll(GIF_MEDIA)].map((el) => el.closest('[data-testid="videoPlayer"]') || el.parentElement));
-    // all measured first, then added, like the copy buttons
-    const badges = [...players].filter((player) => !player.querySelector('.xembed-gif')).map((player) => [player, gifBadge(player)]);
-    for (const [player, badge] of badges) {
-      if (!badge) continue;
-      const btn = createButton('xembed-gif', 'gif', copyGif);
-      btn.xembedPlayer = player;
-      if (badge.size) btn.style.setProperty('--xembed-box', `${badge.size}px`);
-      btn.style.setProperty('--xembed-radius', badge.radius);
-      if (badge.corners) btn.style.setProperty('--xembed-corners', badge.corners);
-      btn.style.setProperty('--xembed-bg', badge.background);
-      badge.el.after(btn);
-    }
-  }
-
-  // ── ctrl + c on a focused post ───────────────────────────────────────────
-  // x's own layers on top (menus, dialogs, listboxes) keep their keys: a post under one doesn't take ctrl + c
-  const LAYER = '[role="menu"], [role="dialog"], [role="listbox"]';
-  const underLayer = (el) => [...document.querySelectorAll(LAYER)].some((l) => !l.contains(el) && l.getClientRects().length);
-  // a dialog stands for a post only when it shows the post's action row (x's media viewers), not likes, report, …
-  const isViewer = (dialog) => !!dialog?.querySelector('[data-engagement-action="like"], [data-testid="like"], [data-testid="unlike"]');
-
-  document.addEventListener('keydown', (e) => {
-    if (!settings.ctrlC || e.code !== 'KeyC' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-    const el = document.activeElement;
-    if (!el || el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName)) return;
-    if (String(getSelection()) !== '') return;
-    if (underLayer(el)) return;
-    // old layout focuses the article, x-web its [data-href] wrapper; x's media viewers have neither, so any status url.
-    // a focused quoted post copies the post that quotes it, like the share menu does
-    const base = el.closest(QUOTE)?.parentElement || el;
-    const article = base.querySelector(':scope > article') || base.closest('article');
-    const post = article ? postOf(article) : isViewer(el.closest('[role="dialog"]')) && parse(location.pathname);
-    if (!post) return;
-    e.preventDefault();
-    copy(post);
-  }, true);
-
-  // ── scan ─────────────────────────────────────────────────────────────────
-  let queued = false;
-  function queueScan() {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(scan);
-  }
-
-  function scan() {
-    queued = false;
-    if (settings.shareMenu) for (const menu of document.querySelectorAll('[role="menu"]')) processMenu(menu);
-    const bars = new Set();
-    for (const like of document.querySelectorAll(LIKE_SELECTOR)) {
-      if (like.closest(QUOTE)) continue;
-      // x-web's bar is a role=group only once the post has a reply, repost or like, before that a plain div around the
-      // buttons. in the photo viewer each button has a wrapper of its own, so the group comes first
-      const post = like.closest('article, [data-href], [role="dialog"]');
-      const group = like.closest('[role="group"]');
-      if (group && (!post || post.contains(group))) bars.add(group);
-      else if (like.dataset.engagementAction) bars.add(like.parentElement);
-    }
-    for (const bar of bars) processBar(bar);
-    matchNative();
-    processGifs();
-  }
-
-  new MutationObserver(queueScan).observe(document, { childList: true, subtree: true, characterData: true });
-
-  GM_addStyle(`
-    .xembed-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; align-self: center;
-      width: var(--xembed-box, 34.75px); height: var(--xembed-box, 34.75px); border-radius: 9999px;
-      color: var(--xembed-color, rgb(113, 118, 123)); cursor: pointer; flex: none;
-      transition: color .2s, background-color .2s; }
-    .xembed-btn:hover, .xembed-btn:focus-visible { color: rgb(29, 155, 240); background-color: rgba(29, 155, 240, .1); }
-    .xembed-btn svg { width: var(--xembed-size, 18.75px); height: var(--xembed-size, 18.75px); fill: none; stroke: currentColor;
-      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .xembed-gif { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none;
-      width: var(--xembed-box, 24px); height: var(--xembed-box, 24px); border-radius: var(--xembed-radius, 4px); corner-shape: var(--xembed-corners, round);
-      background: var(--xembed-bg, rgba(0, 0, 0, .8)); color: #fff; cursor: pointer; pointer-events: auto; transition: color .2s; }
-    .xembed-gif:hover, .xembed-gif:focus-visible { color: rgb(255, 212, 0); }
-    .xembed-gif:focus-visible { outline: 2px solid currentColor; }
-    .xembed-gif svg { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
-    .xembed-btn[data-state="done"], .xembed-gif[data-state="done"] { color: rgb(0, 186, 124); }
-    .xembed-btn[data-state="fail"], .xembed-gif[data-state="fail"] { color: rgb(244, 33, 46); }
+  const CORE_CSS = `
     .xembed-toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 2147483647; pointer-events: none;
       padding: 12px 16px; border-radius: 4px; background: var(--x-fg-brand, rgb(29, 155, 240)); color: #fff;
       font: 15px/20px var(--x-font-sans, TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
@@ -725,7 +488,7 @@
       background: var(--bg); color: var(--fg); border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); }
     .xembed-panel.xembed-dark { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #333639; box-shadow: 0 0 0 1px #333639, 0 8px 28px rgba(0, 0, 0, .5); }
     .xembed-panel * { box-sizing: border-box; font: inherit; color: inherit; }
-    /* solid bars: nothing see-through (13c37/xtweaks docs/settings-panel.md) */
+    /* solid bars: nothing see-through (docs/settings-panel.md) */
     .xembed-panel header, .xembed-panel footer { position: sticky; z-index: 1; display: flex; align-items: center; gap: 12px; background: var(--bg); }
     .xembed-panel header { top: 0; height: 53px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line); }
     .xembed-panel footer { bottom: 0; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 12px 20px;
@@ -735,10 +498,17 @@
     .xembed-panel h2 a:hover, .xembed-by a:hover { text-decoration: underline; }
     .xembed-version { color: var(--muted); font-size: 13px; }
     .xembed-panel .xembed-by a { color: inherit; text-decoration: none; }
-    .xembed-panel main { padding: 4px 20px 12px; }
-    .xembed-panel h3 { margin: 14px 0 4px; font-size: 17px; font-weight: 800; }
+    .xembed-panel main { padding: 0 20px; }
+    .xembed-module { padding: 8px 0 12px; }
+    .xembed-module + .xembed-module { border-top: 1px solid var(--line); }
+    .xembed-head > span { font-size: 17px; font-weight: 800; }
+    .xembed-head small { font-weight: 400; }
+    .xembed-panel h3 { margin: 10px 0 2px; color: var(--muted); font-size: 13px; font-weight: 700; }
+    /* a single script's sections have no module name above them */
+    .xembed-module:not(:has(> .xembed-head)) h3 { margin: 14px 0 4px; color: inherit; font-size: 17px; font-weight: 800; }
     .xembed-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 8px 0; cursor: pointer; }
     .xembed-row:has(:disabled) { opacity: .5; cursor: default; }
+    .xembed-fields:not(:has(:enabled)) h3 { opacity: .5; }
     .xembed-row small { display: block; color: var(--muted); font-size: 13px; }
     .xembed-row input[type="text"], .xembed-row select { flex: none; width: 230px; padding: 8px 10px; border: 1px solid var(--line);
       border-radius: 6px; background: var(--bg); outline: none; }
@@ -752,6 +522,12 @@
     .xembed-panel button, .xembed-link { border: 0; background: none; cursor: pointer; text-decoration: none; }
     .xembed-link { color: var(--muted) !important; font-size: 14px; }
     .xembed-link:hover { text-decoration: underline; }
+    .xembed-help { padding: 0 0 8px; }
+    .xembed-field:has(:disabled) .xembed-help { opacity: .5; pointer-events: none; }
+    .xembed-example { margin-bottom: 8px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    .xembed-tokens { display: flex; flex-wrap: wrap; gap: 6px; }
+    .xembed-panel .xembed-token { padding: 3px 10px; border: 1px solid var(--line); border-radius: 9999px; color: var(--fg); font-size: 13px; }
+    .xembed-panel .xembed-token:hover { border-color: var(--accent); color: var(--accent); }
     .xembed-panel footer .xembed-reset { padding: 0; color: #f4212e !important; font-size: 13px; }
     .xembed-panel :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* round icon button, the cross drawn in css: no svg markup for x's trusted types */
@@ -768,5 +544,423 @@
       .xembed-row input[type="text"], .xembed-row select { width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) { .xembed-panel *, .xembed-panel *::before { transition: none !important; } }
-  `);
+  `;
+
+  // ── embed: copy link copies an embed link (vxtwitter, fixupx, …) ─
+  // also built into the single script xembed (github.com/13c37/xembed), whose docs/how-it-works.md explains it.
+  // in sync with xembed 1.0.18
+  defineModule((() => {
+    const DOMAINS = [
+      ['vxtwitter.com', 'vxtwitter.com'],
+      ['fixupx.com', 'fixupx.com (fxembed)'],
+      ['o.fixupx.com', 'o.fixupx.com (fxembed, old embed)'],
+      ['custom', 'custom…'],
+    ];
+    const DEFAULTS = { domain: 'vxtwitter.com', custom: '', shareMenu: true, button: false, gif: true, ctrlC: true, toast: true, photo: true };
+
+    /** "fixupx.com" from "https://FixupX.com/foo"; '' if it doesn't look like a host name */
+    function cleanDomain(value) {
+      const host = String(value || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').split(/[/?#]/)[0];
+      return /^[a-z\d-]+(\.[a-z\d-]+)+$/.test(host) ? host : '';
+    }
+
+    return {
+      id: 'embed',
+      name: 'embed links',
+      hint: 'copy link copies a link that shows the post in discord and telegram',
+      defaults: DEFAULTS,
+      fields: [
+        ['link', [
+          ['domain', 'embed domain', DOMAINS],
+          ['custom', 'custom domain', 'text:d.fixupx.com', 'used when embed domain is custom, e.g. g.fixupx.com (gallery) or d.fixupx.com (media only)'],
+          ['photo', 'keep the photo number', 'switch', 'from the photo viewer, link /photo/2 instead of the whole post'],
+        ]],
+        ['copy with', [
+          ['shareMenu', 'share menu: copy link', 'switch', 'turns x\'s copy link into copy embed link'],
+          ['button', 'copy button next to share', 'switch'],
+          ['gif', 'star on gifs', 'switch', 'copies the bare gif for discord, ready for its gif favourites'],
+          ['ctrlC', 'ctrl + c on a focused post', 'switch', 'select a post with j / k or a click, nothing selected'],
+          ['toast', 'show a message after copying', 'switch'],
+        ]],
+      ],
+      // a preset taken out of DOMAINS (service shut down) falls back to the default, also for users who picked it
+      load(settings) {
+        if (!DOMAINS.some(([value]) => value === settings.domain)) settings.domain = DEFAULTS.domain;
+      },
+      clean: (key, value) => (key === 'custom' ? cleanDomain(value) : value),
+      // the custom domain only counts when "custom…" is picked
+      sync(inputs) {
+        inputs.custom.disabled = inputs.domain.value !== 'custom';
+      },
+      start,
+    };
+
+    function start(settings) {
+      // the standalone xembed in the same browser: the first one to run does the work, the other stays inactive
+      if (!APP.single && unsafeWindow.xembedLoaded) return console.info(LOG, 'embed: the standalone xembed is running, embed links stay off here');
+      unsafeWindow.xembedLoaded = true;
+
+      const domain = () => (settings.domain === 'custom' ? cleanDomain(settings.custom) : settings.domain) || DEFAULTS.domain;
+      const notify = (text) => settings.toast && toast(text);
+
+      // ── which post ─────────────────────────────────────────────────────────
+      const STATUS = /^\/(\w{1,20})\/status\/(\d+)(?:\/(photo|video)\/(\d+))?/;
+      // quoted posts: x-web frames them as their own article, the old layout as a [role=link] box without a status link
+      // (x-web's post wrapper is a [role=link] too, but it has data-href)
+      const QUOTE = '[data-slot="embedded-tweet-frame"], article div[role="link"]:not([data-href])';
+
+      function parse(path) {
+        const m = STATUS.exec(path || '');
+        return m && { user: m[1], id: m[2], photo: m[3] === 'photo' ? Number(m[4]) : 0 };
+      }
+
+      /** the post an article shows: x-web's [data-href] wrapper, else its own status link, else the page url */
+      function postOf(article) {
+        const wrapper = article?.closest('[data-href]');
+        if (wrapper && !wrapper.closest(QUOTE)) {
+          const post = parse(wrapper.getAttribute('data-href'));
+          if (post) return { ...post, photo: 0 };
+        }
+        if (article) {
+          const own = [...article.querySelectorAll('a[href*="/status/"]')]
+            .filter((a) => a.closest('article') === article && !a.parentElement.closest(QUOTE));
+          const link = own.find((a) => a.querySelector('time')) || own[0];
+          const post = link && parse(new URL(link.href, location.href).pathname);
+          if (post) return { ...post, photo: 0 };
+        }
+        return parse(location.pathname);
+      }
+
+      /** the post behind a control: its article or x-web wrapper, else the page url (x's photo / video viewer) */
+      const postAt = (el) => postOf(el.closest('article, [data-href]'));
+
+      function embedLink(post) {
+        const photo = settings.photo && post.photo ? `/photo/${post.photo}` : '';
+        return `https://${domain()}/${post.user}/status/${post.id}${photo}`;
+      }
+
+      // ── copy ───────────────────────────────────────────────────────────────
+      const copy = async (post) => !!post && copyLink(embedLink(post), domain());
+
+      async function copyLink(link, name) {
+        try {
+          if (typeof GM_setClipboard === 'function') GM_setClipboard(link, 'text');
+          else await navigator.clipboard.writeText(link);
+          notify(`Copied ${name} link`);
+          return true;
+        } catch (err) {
+          console.error(LOG, 'embed: copy failed', err);
+          notify('Copy failed');
+          return false;
+        }
+      }
+
+      // ── share menu ─────────────────────────────────────────────────────────
+      // x-web: [data-engagement-action=share], the menu's aria-labelledby points at it, "copy link" has icon-link.
+      // old layout: the share button is the bar's menu button that isn't the repost one; its menu isn't linked to it.
+      function isShare(el) {
+        if (!el) return false;
+        if (el.matches('[data-engagement-action="share"], [data-testid="share"]')) return true;
+        return el.matches('[role="group"] button[aria-haspopup="menu"]') && !el.closest('[data-engagement-action]')
+          && !/retweet|caret/i.test(el.dataset.testid || '');
+      }
+
+      let lastShare = null;
+      document.addEventListener('pointerdown', (e) => {
+        const btn = e.target.closest?.('button, [role="button"]');
+        if (isShare(btn)) lastShare = { el: btn, at: Date.now() };
+      }, true);
+      document.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && isShare(e.target.closest?.('button'))) lastShare = { el: e.target.closest('button'), at: Date.now() };
+      }, true);
+
+      const COPY_LINK = /^(copy link|link kopieren|copier le lien|copiar enlace|copiar link|copia link|link kopiëren|kopiuj link|リンクをコピー|링크 복사|复制链接|複製連結)/i;
+
+      function copyItem(menu) {
+        const items = [...menu.querySelectorAll('[role="menuitem"]')];
+        return items.find((i) => 'xembed' in i.dataset) || items.find((i) => i.querySelector('[data-icon="icon-link"]')) || items.find((i) => COPY_LINK.test(i.textContent.trim()));
+      }
+
+      function menuOwner(menu) {
+        const trigger = document.getElementById(menu.getAttribute('aria-labelledby') || '');
+        if (isShare(trigger)) return trigger;
+        if (!trigger && lastShare && Date.now() - lastShare.at < 3000 && lastShare.el.isConnected) return lastShare.el;
+      }
+
+      function processMenu(menu) {
+        const item = copyItem(menu);
+        const share = item && menuOwner(menu);
+        if (!share) return;
+        // no post behind this share (a profile's share): leave x's item alone
+        const post = postAt(share);
+        if (!post) return;
+        item.dataset.xembed = '';
+        item.xembedPost = post;
+        // relabel x's own text node, so react keeps owning it; done again if x re-renders it
+        const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() ? 1 : 3) });
+        const text = walker.nextNode();
+        if (text && text.nodeValue !== 'Copy embed link') text.nodeValue = 'Copy embed link';
+      }
+
+      function closeMenu(item) {
+        const menu = item.closest('[role="menu"]');
+        const esc = { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true };
+        (menu || document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', esc));
+      }
+
+      // x's own handler must not run: it would copy the x.com link and show its own message
+      function onItem(e) {
+        if (!settings.shareMenu) return;
+        const item = e.target.closest?.('[role="menuitem"][data-xembed]');
+        if (!item) return;
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.type === 'click' || e.type === 'keydown') {
+          copy(item.xembedPost);
+          closeMenu(item);
+        }
+      }
+      for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'keydown']) window.addEventListener(type, onItem, true);
+
+      // fallback for menus the item lookup above doesn't know (other languages on the old layout, future markup):
+      // when x itself puts a bare post link on the clipboard, rewrite it on the way
+      const X_LINK = /^https:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com(\/\w{1,20}\/status\/\d+(?:\/(?:photo|video)\/\d+)?)\/?(?:\?[^\s#]*)?$/;
+      function rewrite(text) {
+        const m = settings.shareMenu && typeof text === 'string' && X_LINK.exec(text.trim());
+        const post = m && parse(m[1]);
+        if (!post) return text;
+        notify(`Copied ${domain()} link`);
+        return embedLink(post);
+      }
+      try {
+        const clipboard = unsafeWindow.navigator.clipboard;
+        const writeText = clipboard?.writeText;
+        if (writeText) {
+          const wrapped = function (text) { return writeText.call(clipboard, rewrite(text)); };
+          // firefox + a manager that runs scripts in an isolated world needs exportFunction
+          if (typeof exportFunction === 'function') exportFunction(wrapped, clipboard, { defineAs: 'writeText' });
+          else clipboard.writeText = wrapped;
+        }
+      } catch (err) {
+        console.warn(LOG, 'embed: clipboard fallback unavailable', err);
+      }
+
+      // ── copy button ────────────────────────────────────────────────────────
+      // old layout: data-testid; x-web: data-engagement-action (see insin/control-panel-for-twitter "xweb:" commits)
+      const LIKE_SELECTOR = '[data-testid="like"], [data-testid="unlike"], [data-engagement-action="like"]';
+      const ICONS = {
+        embed: ['Copy embed link', 'M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2'],
+        gif: ['Copy GIF link', 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z'],
+        done: ['Copied', 'M5 12.5l4.5 4.5L19 7'],
+        fail: ['Copy failed', 'M7 7l10 10M17 7 7 17'],
+      };
+
+      function setState(btn, state) {
+        const [label, d] = ICONS[state === 'idle' ? btn.xembedIdle : state];
+        btn.dataset.state = state;
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
+        btn.querySelector('path').setAttribute('d', d);
+      }
+
+      function createButton(className, idle, copyFrom) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.append(document.createElementNS(ns, 'path'));
+        const btn = Object.assign(document.createElement('button'), { type: 'button', className, xembedIdle: idle, xembedCopy: copyFrom });
+        btn.append(svg);
+        btn.addEventListener('click', onButton);
+        setState(btn, 'idle');
+        return btn;
+      }
+
+      async function onButton(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const btn = e.currentTarget;
+        const ok = await btn.xembedCopy(btn);
+        setState(btn, ok ? 'done' : 'fail');
+        clearTimeout(btn.xembedTimer);
+        btn.xembedTimer = setTimeout(() => setState(btn, 'idle'), 2000);
+      }
+
+      // buttons waiting for the native look. scan() measures them all first, then styles them: reading layout between
+      // dom writes would force a fresh layout for every post
+      let unstyled = [];
+
+      /** copy icon size, hit area and colour from x's share icon */
+      function matchNative() {
+        const looks = unstyled.map(([, share]) => {
+          const icon = share.querySelector('svg');
+          const size = icon?.getBoundingClientRect().width;
+          if (!size) return null;
+          const box = share.getBoundingClientRect();
+          return { size, box: box.height > size ? box.height : 0, color: getComputedStyle(icon).color };
+        });
+        unstyled.forEach(([btn], i) => {
+          const look = looks[i];
+          if (!look) return;
+          btn.style.setProperty('--xembed-size', `${look.size}px`);
+          if (look.box) btn.style.setProperty('--xembed-box', `${look.box}px`);
+          btn.style.setProperty('--xembed-color', look.color);
+          btn.dataset.styled = '';
+        });
+        unstyled = [];
+      }
+
+      function processBar(bar) {
+        let btn = bar.querySelector(':scope > .xembed-btn');
+        if (!settings.button) return btn?.remove();
+        const share = [...bar.querySelectorAll('button, [role="button"]')].find(isShare);
+        if (!share || !postAt(share)) return btn?.remove();
+        if (!btn) {
+          btn = createButton('xembed-btn', 'embed', (el) => copy(postAt(el)));
+          // shared order after share: download (save), copy embed (embed), open image (viewer)
+          let slot = [...bar.children].find((c) => c.contains(share));
+          while (slot?.nextElementSibling?.matches('.xt-save-btn, .xsave-btn')) slot = slot.nextElementSibling;
+          slot ? slot.after(btn) : bar.append(btn);
+        }
+        if (!('styled' in btn.dataset)) unstyled.push([btn, share]);
+      }
+
+      // ── gif star ───────────────────────────────────────────────────────────
+      // copies the picture link of vxtwitter's gif embed, the one discord's own star saves: pasted, it shows the bare gif
+      // with a star. it doesn't follow the embed domain: only vxtwitter turns x's mp4 into an avif under a fixed address
+      const GIF_MEDIA = 'video[src*="/tweet_video/"], video[poster*="/tweet_video_thumb/"], [data-testid="videoPlayer"] img[src*="/tweet_video_thumb/"]';
+
+      /** x's id of the gif a player shows, undefined when it shows something else */
+      function gifIn(player) {
+        const media = player.querySelector(GIF_MEDIA);
+        return media && /\/tweet_video(?:_thumb)?\/([\w-]+)/.exec(`${media.getAttribute('src')} ${media.poster}`)?.[1];
+      }
+
+      async function copyGif(btn) {
+        const id = gifIn(btn.xembedPlayer);
+        return !!id && copyLink(`https://gifconvert.vxtwitter.com/tweet_video/${id}.avif?name=orig`, 'GIF');
+      }
+
+      const isGifBadge = (el) => el?.textContent.trim() === 'GIF';
+
+      /** the box of x's "GIF" badge: the text itself on x-web, a box around it on the old layout */
+      function gifBadge(player) {
+        // most scans have nothing to do here: don't walk a player that shows no badge (yet)
+        if (!player.textContent.includes('GIF')) return;
+        const text = [...player.querySelectorAll('div, span')].find((el) => !el.firstElementChild && isGifBadge(el));
+        for (let el = text; el && el !== player; el = el.parentElement) {
+          const look = getComputedStyle(el);
+          if (look.backgroundColor !== 'rgba(0, 0, 0, 0)') return { el, size: el.offsetHeight, background: look.backgroundColor, radius: look.borderRadius, corners: look.cornerShape };
+        }
+      }
+
+      function processGifs() {
+        // x reuses players and redraws badges: a star without its gif or badge goes, and comes back below when there is one
+        for (const btn of document.querySelectorAll('.xembed-gif')) {
+          if (!settings.gif || !gifIn(btn.xembedPlayer) || !isGifBadge(btn.previousElementSibling)) btn.remove();
+        }
+        if (!settings.gif) return;
+        // x-web: the player is the video's parent
+        const players = new Set([...document.querySelectorAll(GIF_MEDIA)].map((el) => el.closest('[data-testid="videoPlayer"]') || el.parentElement));
+        // all measured first, then added, like the copy buttons
+        const badges = [...players].filter((player) => !player.querySelector('.xembed-gif')).map((player) => [player, gifBadge(player)]);
+        for (const [player, badge] of badges) {
+          if (!badge) continue;
+          const btn = createButton('xembed-gif', 'gif', copyGif);
+          btn.xembedPlayer = player;
+          if (badge.size) btn.style.setProperty('--xembed-box', `${badge.size}px`);
+          btn.style.setProperty('--xembed-radius', badge.radius);
+          if (badge.corners) btn.style.setProperty('--xembed-corners', badge.corners);
+          btn.style.setProperty('--xembed-bg', badge.background);
+          badge.el.after(btn);
+        }
+      }
+
+      // ── ctrl + c on a focused post ─────────────────────────────────────────
+      // x's own layers on top (menus, dialogs, listboxes) keep their keys: a post under one doesn't take ctrl + c
+      const LAYER = '[role="menu"], [role="dialog"], [role="listbox"]';
+      const underLayer = (el) => [...document.querySelectorAll(LAYER)].some((l) => !l.contains(el) && l.getClientRects().length);
+      // a dialog stands for a post only when it shows the post's action row (x's media viewers), not likes, report, …
+      const isViewer = (dialog) => !!dialog?.querySelector('[data-engagement-action="like"], [data-testid="like"], [data-testid="unlike"]');
+
+      document.addEventListener('keydown', (e) => {
+        if (!settings.ctrlC || e.code !== 'KeyC' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+        const el = document.activeElement;
+        if (!el || el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName)) return;
+        if (String(getSelection()) !== '') return;
+        if (underLayer(el)) return;
+        // old layout focuses the article, x-web its [data-href] wrapper; x's media viewers have neither, so any status url.
+        // a focused quoted post copies the post that quotes it, like the share menu does
+        const base = el.closest(QUOTE)?.parentElement || el;
+        const article = base.querySelector(':scope > article') || base.closest('article');
+        const post = article ? postOf(article) : isViewer(el.closest('[role="dialog"]')) && parse(location.pathname);
+        if (!post) return;
+        e.preventDefault();
+        copy(post);
+      }, true);
+
+      // ── scan ───────────────────────────────────────────────────────────────
+      let queued = false;
+      function queueScan() {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(scan);
+      }
+
+      function scan() {
+        queued = false;
+        if (settings.shareMenu) for (const menu of document.querySelectorAll('[role="menu"]')) processMenu(menu);
+        const bars = new Set();
+        for (const like of document.querySelectorAll(LIKE_SELECTOR)) {
+          if (like.closest(QUOTE)) continue;
+          // x-web's bar is a role=group only once the post has a reply, repost or like, before that a plain div around the
+          // buttons. in the photo viewer each button has a wrapper of its own, so the group comes first
+          const post = like.closest('article, [data-href], [role="dialog"]');
+          const group = like.closest('[role="group"]');
+          if (group && (!post || post.contains(group))) bars.add(group);
+          else if (like.dataset.engagementAction) bars.add(like.parentElement);
+        }
+        for (const bar of bars) processBar(bar);
+        matchNative();
+        processGifs();
+      }
+
+      new MutationObserver(queueScan).observe(document, { childList: true, subtree: true, characterData: true });
+
+      GM_addStyle(`
+        .xembed-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; align-self: center;
+          width: var(--xembed-box, 34.75px); height: var(--xembed-box, 34.75px); border-radius: 9999px;
+          color: var(--xembed-color, rgb(113, 118, 123)); cursor: pointer; flex: none;
+          transition: color .2s, background-color .2s; }
+        .xembed-btn:hover, .xembed-btn:focus-visible { color: rgb(29, 155, 240); background-color: rgba(29, 155, 240, .1); }
+        .xembed-btn svg { width: var(--xembed-size, 18.75px); height: var(--xembed-size, 18.75px); fill: none; stroke: currentColor;
+          stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .xembed-gif { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none;
+          width: var(--xembed-box, 24px); height: var(--xembed-box, 24px); border-radius: var(--xembed-radius, 4px); corner-shape: var(--xembed-corners, round);
+          background: var(--xembed-bg, rgba(0, 0, 0, .8)); color: #fff; cursor: pointer; pointer-events: auto; transition: color .2s; }
+        .xembed-gif:hover, .xembed-gif:focus-visible { color: rgb(255, 212, 0); }
+        .xembed-gif:focus-visible { outline: 2px solid currentColor; }
+        .xembed-gif svg { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+        .xembed-btn[data-state="done"], .xembed-gif[data-state="done"] { color: rgb(0, 186, 124); }
+        .xembed-btn[data-state="fail"], .xembed-gif[data-state="fail"] { color: rgb(244, 33, 46); }
+      `);
+
+      return {
+        refresh: queueScan,
+        spots: () => (settings.shareMenu || settings.button ? [['share button not found', 'article:has(a[href*="/status/"])',
+          () => [...document.querySelectorAll('article button, article [role="button"]')].some(isShare)]] : []),
+      };
+    }
+  })());
+
+  // ── start ────────────────────────────────────────────────────────────────
+  GM_addStyle(CORE_CSS);
+  // photo pages (pbs.twimg.com) only run the modules that work there, and have no settings
+  if (!IMAGE_PAGE) {
+    GM_registerMenuCommand('settings', openSettings);
+    navSettings(APP.name, APP.icon, openSettings);
+  }
+  startModules();
+  if (!IMAGE_PAGE) watchSpots();
 })();

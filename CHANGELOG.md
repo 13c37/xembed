@@ -2,6 +2,11 @@
 
 user-facing changes of [xembed](README.md), newest first. each version is also a [github release](https://github.com/13c37/xembed/releases) with the script attached.
 
+## 1.0.18
+
+- the script is now built from the same source as xtweaks, so fixes reach both at once. your settings stay as they are.
+- new: when x changes its page and the share button is no longer found, the browser console says so in one line. nothing is sent.
+
 ## 1.0.17
 
 - fix: keys pressed in the open settings no longer reach x's own shortcuts behind them (`?` opened x's shortcut list).
