@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.18
+// @version      1.0.19
 // @description  copy x (twitter) links that embed in discord and telegram · old and new layout
 // @author       13c37
 // @license      MIT
@@ -548,7 +548,7 @@
 
   // ── embed: copy link copies an embed link (vxtwitter, fixupx, …) ─
   // also built into the single script xembed (github.com/13c37/xembed), whose docs/how-it-works.md explains it.
-  // in sync with xembed 1.0.18
+  // in sync with xembed 1.0.19
   defineModule((() => {
     const DOMAINS = [
       ['vxtwitter.com', 'vxtwitter.com'],
@@ -811,17 +811,34 @@
         unstyled = [];
       }
 
+      // a narrow row on x-web (the post beside an open photo): x gives every cell the same share of the width, so an added
+      // button pushes the counts into the next icon. there the cells are as wide as their content and the icons sit closer.
+      // 470 px: where x's icons, five-character counts and two added buttons stop fitting at x's own spacing
+      const TIGHT = 470;
+      const rows = new ResizeObserver((entries) => {
+        for (const { target, contentRect } of entries) target.toggleAttribute('data-xembed-tight', contentRect.width < TIGHT);
+      });
+
+      function fitRow(bar, on) {
+        if (on && bar.querySelector(':scope > [data-engagement-action]')) return rows.observe(bar);
+        rows.unobserve(bar);
+        bar.removeAttribute('data-xembed-tight');
+      }
+
       function processBar(bar) {
         let btn = bar.querySelector(':scope > .xembed-btn');
-        if (!settings.button) return btn?.remove();
-        const share = [...bar.querySelectorAll('button, [role="button"]')].find(isShare);
-        if (!share || !postAt(share)) return btn?.remove();
+        const share = settings.button && [...bar.querySelectorAll('button, [role="button"]')].find(isShare);
+        if (!share || !postAt(share)) {
+          if (btn) fitRow(bar, false);
+          return btn?.remove();
+        }
         if (!btn) {
           btn = createButton('xembed-btn', 'embed', (el) => copy(postAt(el)));
           // shared order after share: download (save), copy embed (embed), open image (viewer)
           let slot = [...bar.children].find((c) => c.contains(share));
           while (slot?.nextElementSibling?.matches('.xt-save-btn, .xsave-btn')) slot = slot.nextElementSibling;
           slot ? slot.after(btn) : bar.append(btn);
+          fitRow(bar, true);
         }
         if (!('styled' in btn.dataset)) unstyled.push([btn, share]);
       }
@@ -934,6 +951,10 @@
           color: var(--xembed-color, rgb(113, 118, 123)); cursor: pointer; flex: none;
           transition: color .2s, background-color .2s; }
         .xembed-btn:hover, .xembed-btn:focus-visible { color: rgb(29, 155, 240); background-color: rgba(29, 155, 240, .1); }
+        [data-xembed-tight] > [data-engagement-action] { flex: 0 1 auto; }
+        [data-xembed-tight] [data-engagement-action] > button > :first-child { padding-inline: 3px; }
+        [data-xembed-tight] button[data-engagement-action="share"], [data-xembed-tight] button[data-engagement-action="share"] > :first-child { width: 30px; min-width: 0; padding-inline: 0; }
+        [data-xembed-tight] > .xembed-btn { width: 26px; }
         .xembed-btn svg { width: var(--xembed-size, 18.75px); height: var(--xembed-size, 18.75px); fill: none; stroke: currentColor;
           stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .xembed-gif { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none;

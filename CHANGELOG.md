@@ -2,6 +2,10 @@
 
 user-facing changes of [xembed](README.md), newest first. each version is also a [github release](https://github.com/13c37/xembed/releases) with the script attached.
 
+## 1.0.19
+
+- fix: in the row beside an open photo, the counts no longer run into the next icon because of the copy button. rows in the feed look the same as before.
+
 ## 1.0.18
 
 - the script is now built from the same source as xtweaks, so fixes reach both at once. your settings stay as they are.
