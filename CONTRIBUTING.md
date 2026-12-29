@@ -48,7 +48,7 @@ published as [script 610190](https://greasyfork.org/en/scripts/610190-xembed). i
 
 ### demo
 
-`docs/demo.webp` is a crop of the same real screen recording as xtweaks' demo (normal browser, x's new layout, dark theme), so the set reads as one; see xtweaks' [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#demo). `docs/settings.webp` is a real capture of the panel (dark theme, default settings). re-capture when the visible ui changes; no mock pages.
+the demo is one film in two cuts, made like xtweaks' (same post, look and rules, see its [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#demo)): `docs/demo.webp` (16:9, 960 px) and `docs/demo-phone.webp` (4:5, for screens up to 560 px and for greasy fork), each with a `-still` for people who turn motion off. it shows the share menu, "copy embed link" and the message that the link is copied. replace all four files together and keep each under 5 mb. `docs/settings.webp` is a real capture of the panel (dark theme, default settings). re-capture when the visible ui changes; no mock pages.
 
 ### x's two layouts
 

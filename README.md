@@ -6,7 +6,12 @@
 [![greasy fork installs](https://img.shields.io/greasyfork/dt/610190?label=installs)](https://greasyfork.org/en/scripts/610190-xembed)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-<img src="docs/demo.webp" alt="demo: open the share menu, click copy embed link, the vxtwitter.com link is copied" width="829">
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 560px)" srcset="docs/demo-phone-still.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo-still.webp">
+  <source media="(max-width: 560px)" srcset="docs/demo-phone.webp">
+  <img src="docs/demo.webp" width="960" alt="demo: open the share menu, click copy embed link, the vxtwitter.com link is copied">
+</picture>
 
 <sub>demo artwork: [@hex_termina](https://x.com/hex_termina).</sub>
 
