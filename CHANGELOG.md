@@ -2,6 +2,10 @@
 
 user-facing changes of [xembed](README.md), newest first. each version is also a [github release](https://github.com/13c37/xembed/releases) with the script attached.
 
+## 1.0.17
+
+- fix: keys pressed in the open settings no longer reach x's own shortcuts behind them (`?` opened x's shortcut list).
+
 ## 1.0.16
 
 - new: a star next to the gif badge copies the gif itself, not the post. pasted into discord it shows only the gif, ready for discord's own star. switch: **star on gifs**.

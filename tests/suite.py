@@ -355,6 +355,10 @@ async def settings(p):
     for keys in ('Shift+Tab', 'Tab'):
         await pg.keyboard.press(keys); focus.append(await ev(pg, "() => document.activeElement.textContent"))
     check('S17 settings: tab stays inside the dialog', focus == ['13c37', 'xembed'], focus)
+    await ev(pg, "() => { window.__leaked = []; document.addEventListener('keydown', (e) => window.__leaked.push(e.key)); }")
+    await pg.keyboard.press('?'); await pg.keyboard.press('j')
+    got = await ev(pg, '() => window.__leaked')
+    check('S17b settings: keys pressed in the panel do not reach x\'s shortcuts', got == [], got)
     vp = pg.viewport_size
     await pg.set_viewport_size({'width': 400, 'height': 700}); await pg.wait_for_timeout(100)
     got = await ev(pg, "() => { const p = document.querySelector('.xembed-panel').getBoundingClientRect();"

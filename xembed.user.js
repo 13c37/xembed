@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xembed
 // @namespace    https://github.com/13c37/xembed
-// @version      1.0.16
+// @version      1.0.17
 // @description  copy x (twitter) links that embed in discord and telegram · old and new layout
 // @author       13c37
 // @license      MIT
@@ -132,7 +132,8 @@
       else if (!e.shiftKey && at === last) (e.preventDefault(), first.focus());
     };
     const onKey = (e) => {
-      if (e.key === 'Escape') (e.stopPropagation(), close());
+      e.stopPropagation(); // x's shortcuts must not run behind the dialog
+      if (e.key === 'Escape') close();
       else if (e.key === 'Tab') trapTab(e);
     };
     // reset applies at once, so it asks twice
