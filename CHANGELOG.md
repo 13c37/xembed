@@ -2,6 +2,11 @@
 
 user-facing changes of [xembed](README.md), newest first. each version is also a [github release](https://github.com/13c37/xembed/releases) with the script attached.
 
+## 1.0.20
+
+- settings panel: a quieter look with one colour, the same as in xtweaks, in the dark and the light theme. same settings, nothing to set again.
+- settings that do nothing with the others as they are stay out of the way.
+
 ## 1.0.19
 
 - fix: in the row beside an open photo, the counts no longer run into the next icon because of the copy button. rows in the feed look the same as before.

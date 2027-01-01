@@ -338,18 +338,18 @@ async def settings(p):
     check('S2 settings: shows the defaults', got and {k: got[k] for k in defaults} == defaults, got)
     check("S3 settings: dark like x's dark theme, version shown", got and got['dark'] and got['scheme'] == 'dark' and got['version'] == 'vTEST', got)
     got = await ev(pg, """() => { const r = document.querySelector('.xembed-panel').getBoundingClientRect(), h = document.querySelector('.xembed-panel header').getBoundingClientRect();
-        return { centred: Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && Math.abs(r.top + r.height / 2 - innerHeight / 2) < 2,
+        return { centred: Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && Math.abs(r.top - innerHeight / 10) < 2,
                  header: h.height > 30 && h.top >= r.top, custom: document.querySelector('.xembed-overlay input[type=text]').disabled }; }""")
-    check("S14 settings: centred with its header, page styles for [role=dialog] don't leak in; custom domain off until picked", got == {'centred': True, 'header': True, 'custom': True}, got)
+    check("S14 settings: centred, a tenth from the top, with its header, page styles for [role=dialog] don't leak in; custom domain off until picked", got == {'centred': True, 'header': True, 'custom': True}, got)
     got = await ev(pg, "() => { const o = document.querySelector('.xembed-overlay'), p = o.querySelector('.xembed-panel'), hd = o.querySelector('header'), ft = o.querySelector('footer'), r = o.querySelector('.xembed-reset');"
                        " return { header: [...hd.children].map((e) => e.className || e.tagName), name: hd.querySelector('h2 a').href, footer: [...ft.children].map((e) => e.className),"
-                       "  by: ft.querySelector('.xembed-by').textContent, me: ft.querySelector('.xembed-by a').href, red: getComputedStyle(r).color,"
+                       "  by: ft.querySelector('.xembed-by').textContent, me: ft.querySelector('.xembed-by a').href, reset: getComputedStyle(r).color,"
                        "  lines: [getComputedStyle(hd).borderBottomWidth, getComputedStyle(ft).borderTopWidth], height: Math.round(hd.getBoundingClientRect().height),"
                        "  width: Math.round(p.getBoundingClientRect().width), labelled: document.getElementById(p.getAttribute('aria-labelledby')).tagName,"
-                       "  rows: Math.min(...[...o.querySelectorAll('.xembed-row')].map((e) => e.getBoundingClientRect().height)) >= 44, save: [...o.querySelectorAll('button')].some((b) => b.textContent === 'save') }; }")
-    check('S16 settings: name (repo link) and version left, close right; reset left, maintained by 13c37 right; solid bars, 600 wide, 44px rows, no save button',
+                       "  rows: Math.min(...[...o.querySelectorAll('.xembed-row')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height)) >= 44, save: [...o.querySelectorAll('button')].some((b) => b.textContent === 'save') }; }")
+    check('S16 settings: name (repo link) and version left, close right; reset left, maintained by 13c37 right; solid bars, 560 wide, 44px rows, no save button',
           got == {'header': ['H2', 'xembed-x'], 'name': 'https://github.com/13c37/xembed', 'footer': ['xembed-link xembed-reset', 'xembed-by'], 'by': 'maintained by 13c37',
-                  'me': 'https://github.com/13c37', 'red': 'rgb(244, 33, 46)', 'lines': ['1px', '1px'], 'height': 53, 'width': 600, 'labelled': 'H2', 'rows': True, 'save': False}, got)
+                  'me': 'https://github.com/13c37', 'reset': 'rgb(143, 140, 137)', 'lines': ['1px', '1px'], 'height': 56, 'width': 560, 'labelled': 'H2', 'rows': True, 'save': False}, got)
     await ev(pg, "() => document.querySelector('.xembed-panel').focus()")
     focus = []
     for keys in ('Shift+Tab', 'Tab'):
@@ -362,8 +362,8 @@ async def settings(p):
     vp = pg.viewport_size
     await pg.set_viewport_size({'width': 400, 'height': 700}); await pg.wait_for_timeout(100)
     got = await ev(pg, "() => { const p = document.querySelector('.xembed-panel').getBoundingClientRect();"
-                       " return { full: [Math.round(p.left), Math.round(p.top), Math.round(p.width), Math.round(p.height)], stacked: getComputedStyle(document.querySelector('.xembed-row:has(select)')).flexDirection }; }")
-    check('S18 settings: on a phone-sized screen the panel fills it and fields sit under their label', got == {'full': [0, 0, 400, 700], 'stacked': 'column'}, got)
+                       " return { full: [Math.round(p.left), Math.round(p.top), Math.round(p.width), Math.round(p.height)], stacked: getComputedStyle(document.querySelector('.xembed-row:has(input[type=text])')).flexDirection }; }")
+    check('S18 settings: on a phone-sized screen the panel fills it and a text field sits under its label', got == {'full': [0, 0, 400, 700], 'stacked': 'column'}, got)
     await pg.set_viewport_size(vp)
     check('S4 settings: announces itself on the shared 13c37:settings-open event', await ev(pg, 'window.__opened') == 1)
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(50)
